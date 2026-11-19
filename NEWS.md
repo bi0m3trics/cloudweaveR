@@ -1,0 +1,57 @@
+# cloudweaverR 0.3.1
+
+TLS/MLS inventory now extends fixed Arbor woody instance IDs through connected
+foliage, filling canopy gaps left by the former 0.5-meter direct attachment rule.
+Voxel size, gap and maximum path length are adjustable; `foliage_method="nearest"`
+retains the earlier behavior. Previously assigned wood/foliage IDs stay fixed.
+Higher assignment coverage is not a ground-truth accuracy score.
+
+Use unmodified Arbor 1.1.5 and stock rlas 1.9.5. CloudWeaver owns R adapters for
+passage extraction and adjustable native Orbicular DBH fitting. Its DBH tolerance
+does not change native QSM cylinders or volume. The default minimum DBH is 1 cm,
+with a 0.5 cm minimum radius. A directly measured DBH can remain in the inventory
+when QSM volume is unavailable; allometry-only DBH is not accepted as measured.
+The dependency APIs and upgrade checks are in `docs/arbor-compatibility.md`.
+
+Forest LAS/LAZ extra fields are exactly `pred_label`, `pred_conf`, `hag`, and
+`foliage_prob`; inventory adds `treeID`. Standard LAS attributes remain. Other
+extra fields are omitted from public output. Point-level inventory diagnostics
+are saved in `point-diagnostics.rds`. Internal feature caches use RDS so stock
+rlas's extra-field selection limit does not truncate preprocessing features.
+
+`foliage_prob` is CloudWeaver's averaged forest class-4 probability, not Arbor's
+likelihood or instance confidence. `pred_conf` is the winning semantic class
+probability. `treeID` combines Arbor's wood IDs and CloudWeaver's foliage extension.
+
+The deployed ALS model family is now `wui_als`; DALES remains its training dataset.
+Legacy `dales_als` checkpoint metadata and `pred_confidence` inputs remain readable.
+Both models' learned weights, class ordering and preprocessing are unchanged.
+WUI ALS exports `pred_label`, `pred_conf`, and `hag`, with no foliage-specific score.
+
+The offline Windows bundle contains stock dependencies, matching source archives,
+both models, scripts and documentation. Install into a fresh private library.
+See `docs/instance-attachment-validation.md` for the LO-03 validation results.
+
+# cloudweaverR 0.3.0
+
+- Add raw-file and classified-LAS inventory functions. CloudWeaver supplies
+  semantics/HAG; Arbor supplies seed detection, woody instances and measurements.
+- Expose all Arbor parameters, including native QSM RANSAC tolerance in the
+  separately versioned Arbor 1.1.5.9001 integration dependency.
+- Produce attributed LAS/LAZ and accepted/audited tree CSVs: DBH at 1.37 m,
+  highest assigned-point height, lowest attached-foliage crown base and volume.
+- Preserve native Arbor progress, semantic labels, confidence and LAS fields.
+- Add circular AOI/context and scan-edge handling; keep exclusions auditable.
+- Provide a Windows offline bundle and portable inventory example.
+- Correct legacy instance bridging to exclude coarse woody debris from woody
+  reconstruction. The legacy descriptive metric helper remains separate.
+- Keep the forest 2000-epoch seed-43 and DALES best-validation weights unchanged.
+
+# cloudweaverR 0.2.1
+
+- Provide a transferable offline Windows installation and MLS/TLS/ALS script.
+- Optimize native forest neighbor collection while retaining ordering/agreement.
+- Preserve `pred_conf` for both model families.
+
+The deployment includes rlas 1.9.5.9001 to preserve all extra fields beyond the
+first nine and display valid LAS 1.4 read progress.

@@ -1,0 +1,32 @@
+--- a/DESCRIPTION
++++ b/DESCRIPTION
+@@ -2,7 +2,7 @@
+ Type: Package
+ Title: Read and Write 'las' and 'laz' Binary File Formats Used for
+         Remote Sensing Data
+-Version: 1.9.5
++Version: 1.9.5.9001
+ Authors@R: c(
+     person("Jean-Romain", "Roussel", email = "info@r-lidar.com", role = c("aut", "cre", "cph")),
+     person("Florian", "De Boissieu", email = "", role = "ctb", comment = "Enable the support of .lax file and extra byte attributes"),
+--- a/src/rlasstreamer.cpp
++++ b/src/rlasstreamer.cpp
+@@ -160,7 +160,7 @@
+   if (unselect.find("-C") != std::string::npos) read_cha(false);
+   if (unselect.find("-W") != std::string::npos) read_W(false);
+ 
+-  std::vector<bool> select_eb(9);
++  std::vector<bool> select_eb(std::max(9, header->number_attributes));
+   std::fill(select_eb.begin(), select_eb.end(), false);
+ 
+   if (select.find("0") != std::string::npos)
+@@ -380,7 +380,8 @@
+ bool RLASstreamer::read_point()
+ {
+   point_count++;
+-  progress = (double)lasreader->p_count/(double)lasreader->header.number_of_point_records*100;
++  const auto total = lasreader->header.extended_number_of_point_records ? lasreader->header.extended_number_of_point_records : lasreader->header.number_of_point_records;
++  progress = total ? 100.0 * (double)lasreader->p_count / (double)total : 0.0;
+   return lasreader->read_point();
+ }
+ 

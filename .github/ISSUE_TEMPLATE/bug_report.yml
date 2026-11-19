@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible installation, prediction or inventory problem
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and expected behaviour
+      description: Include a minimal R example and effective parameters.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result and relevant log
+      description: Include the error or incorrect output; remove private paths if needed.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and input
+      description: Package/R/Arbor versions, OS, GPU, model family/checksum, point count, units and CRS.
+    validations:
+      required: true

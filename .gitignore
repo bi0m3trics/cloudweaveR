@@ -1,68 +1,42 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
+# Generated libraries, builds, checks and local IDE state
+.*-library/
+.check-final/
+.r-tmp/
+.Rproj.user/
+.Rhistory
+.RData
+.Renviron
+.env
+.env.*
+!.env.example
+*.Rcheck/
+native/build*/
+inst/native/win-x64/
+src/*.o
+src/*.dll
+**/bin/
+**/obj/
+**/__pycache__/
 *.log
-*.bak
-*.swp
+*.tmp
+# Data, models, runtimes and releases belong in release assets, not Git history
+artifacts/
+transfer/
+model/
+models/
+data/
+results/
+tests/checkpoints/
+*.las
+*.laz
+*.pt
+*.pth
+*.onnx
+*.zip
+*.tar.gz
+*.part[0-9][0-9][0-9]
+benchmarks/cloud-*
+benchmarks/optimized-*
+benchmarks/real-*
 
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+/tools/rlas-integration/*.tar.gz

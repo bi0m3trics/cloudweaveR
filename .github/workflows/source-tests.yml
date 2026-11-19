@@ -1,0 +1,50 @@
+name: Source and inventory regression
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      RGL_USE_NULL: "true"
+      CUDA: "cpu"
+      TORCH_INSTALL: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+          extra-repositories: https://r-lidar.r-universe.dev
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: |
+            any::testthat
+            any::arbor
+            any::lidR
+            any::geometry
+            any::sf
+            any::data.table
+      - name: Install CPU Torch runtime
+        shell: Rscript {0}
+        run: torch::install_torch()
+      - name: Install unmodified pinned Arbor
+        shell: Rscript {0}
+        run: |
+          source("tools/install-arbor.R")
+          install_arbor_github(install_dependencies=FALSE)
+      - name: Install cloudweaverR from source
+        shell: Rscript {0}
+        run: |
+          status <- system2(file.path(R.home("bin"), "R.exe"), c("CMD", "INSTALL", "."))
+          if (status != 0L) stop("Source installation failed")
+      - name: Run native helper and inventory regressions
+        shell: Rscript {0}
+        run: source("tools/test-source.R")

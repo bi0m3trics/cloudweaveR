@@ -1,0 +1,17 @@
+{
+  "product": "cloudweaverR Windows Setup",
+  "package": "cloudweaverR",
+  "version": "0.3.1",
+  "offline": true,
+  "r_series": "4.6",
+  "runtime": "R torch 0.17.0 + LibTorch 2.8.0 cu128 + native C++/CUDA",
+  "python_required": false,
+  "validated_operating_systems": [
+    "Windows 11"
+  ],
+  "hardware_tested": [
+    "NVIDIA GeForce RTX 5080"
+  ],
+  "note": "Reference only. build-installer.ps1 generates artifacts.json from the actual payload and SHA256 hashes. Other hardware requires the receiving-machine GPU check.",
+  "payload": []
+}

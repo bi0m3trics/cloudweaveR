@@ -1,0 +1,7 @@
+cloudweaverR source code is licensed as stated in DESCRIPTION and source headers.
+The Windows CUDA binary statically includes NVIDIA CUDA Runtime code from the
+recorded toolkit. NVIDIA CUDA components are governed by their own license;
+the accompanying official toolkit license is in licenses/NVIDIA-CUDA-EULA.txt.
+This notice does not relicense NVIDIA components under the package's MIT license.
+The Microsoft runtime, NVIDIA driver and official R torch/LibTorch libraries
+are installed separately and remain subject to their respective licenses.

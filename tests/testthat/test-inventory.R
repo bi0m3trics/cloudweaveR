@@ -1,0 +1,47 @@
+inventory_dependencies <- function() {
+  for(p in c('arbor','lidR','sf','data.table'))skip_if_not_installed(p)
+  skip_if(!exists('fit_circloid_cpp',asNamespace('arbor')),'Requires supported stock Arbor')
+}
+
+test_that('native parameters stay open and unknown controls fail', {
+  inventory_dependencies()
+  normalize<-getFromNamespace('.cw_inventory_params','cloudweaverR')
+  p<-normalize(list(qsm=list(ransac_tolerance=.02),seed=list(slice_at=c(.5,.7,.9))))
+  expect_equal(p$qsm$ransac_tolerance,.02)
+  expect_equal(p$seed$slice_at,c(.5,.7,.9))
+  expect_error(normalize(list(qsm=list(ransac_tolerence=.02))),'Unknown Arbor')
+  expect_error(normalize(list(qsm=list(ransac_tolerance=0))),'valid ranges')
+  expect_error(normalize(list(qsm=list(.02))),'unique names')
+})
+
+test_that('no woody trees preserves semantics and returns typed empty inventory', {
+  inventory_dependencies()
+  grid<-expand.grid(X=as.double(0:3),Y=as.double(0:3))
+  las<-lidR::LAS(data.frame(grid,Z=rep(1,16),Intensity=rep(0L,16)),check=FALSE)
+  las<-lidR::add_lasattribute_manual(las,rep(4L,16),'pred_label','Learned label','int')
+  las<-lidR::add_lasattribute_manual(las,rep(.9,16),'pred_conf','Confidence','float')
+  las<-lidR::add_lasattribute_manual(las,rep(1,16),'hag','Height','float')
+  original<-data.table::copy(las@data)
+  ans<-cloudweaver_inventory_las(las,buffer=0,edge_buffer=0,verbose=FALSE)
+  expect_identical(las@data,original)
+  for(n in names(original))expect_identical(ans$las@data[[n]],original[[n]])
+  expect_equal(nrow(ans$trees),0L)
+  expect_type(ans$trees$dbh_m,'double')
+  expect_true(all(ans$las$treeID==0L))
+  expect_true(all(ans$las$arbor_status==1L))
+  expect_error(cloudweaver_inventory_las(ans$las),'already exist')
+})
+
+test_that('native working ground uses HAG and excludes coarse woody debris', {
+  inventory_dependencies()
+  las<-lidR::LAS(data.frame(X=c(0,1,2,3),Y=c(0,1,0,1),Z=c(10,12,13,11)),check=FALSE)
+  las@data$pred_label<-c(2L,3L,5L,4L);las@data$hag<-c(5,7,8,6)
+  las@data$Classification<-rep(2L,4)
+  before<-data.table::copy(las@data)
+  work<-getFromNamespace('.cw_inventory_work','cloudweaverR')(las,rep(TRUE,4))
+  expect_identical(las@data,before)
+  expect_equal(work$cw_row[work$cw_row>0],c(1L,2L))
+  expect_true(all(work$Z[work$cw_row==0]==5))
+  expect_true(all(work$Classification[work$cw_row>0]==0L))
+  expect_true(all(work$Classification[work$cw_row==0]==2L))
+})

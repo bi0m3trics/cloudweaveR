@@ -1,0 +1,7 @@
+runtime,precision,run,batch_size,points_per_crop,iterations,inference_seconds,points_per_second,host_peak_mb,gpu_peak_mb
+Python PyTorch + official OpenPoints,CUDA autocast float16,1,8,16384,10,0.3370209,3889135.7,1226.8320,504.0942
+Python PyTorch + official OpenPoints,CUDA autocast float16,2,8,16384,10,0.3390389,3865987.1,1223.7266,504.0942
+Python PyTorch + official OpenPoints,CUDA autocast float16,3,8,16384,10,0.3354119,3907792.2,1224.0898,504.0942
+R torch + LibTorch + cloudweaverR C++/CUDA,float32,1,8,16384,10,1.6400000,799219.5,1132.1130,3530.0800
+R torch + LibTorch + cloudweaverR C++/CUDA,float32,2,8,16384,10,1.5900000,824352.2,1068.5000,3530.0800
+R torch + LibTorch + cloudweaverR C++/CUDA,float32,3,8,16384,10,1.5900000,824352.2,1132.3670,3530.0800

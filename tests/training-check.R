@@ -1,0 +1,22 @@
+if(nzchar(Sys.getenv('POINTNEXT_NATIVE_DLL')) && torch::torch_is_installed() && torch::cuda_is_available()) {
+.block<-getFromNamespace('.block','cloudweaverR')
+library(cloudweaverR);library(torch)
+if(dir.exists('R'))for(f in c('backend','ops','model','augmentation','losses','crops','training'))source(paste0('R/',f,'.R'))
+pointnext_native_load(Sys.getenv('POINTNEXT_NATIVE_DLL'));torch_manual_seed(4);set.seed(4)
+xyz<-matrix(rnorm(256*3),ncol=3);b<-list(xyz=xyz,features=xyz,labels=ifelse(xyz[,3]>0,'high','low'))
+train<-pointnext_dataset(list(b,b),sites=c('site-A','site-A'),point_budget=256)
+val<-pointnext_dataset(list(b),sites='site-B',point_budget=256)
+m<-pointnext_s(3,c('low','high'),device='cuda')
+result<-train_pointnext(m,train,val,epochs=2,max_epochs_this_run=1,checkpoint_dir='tests/checkpoints',augment=FALSE,batch_size=2,class_weights=c(1,2))
+stopifnot(result$epoch==1L)
+x<-.block(val,1,m);before<-with_no_grad({m(x$x,x$f)})
+save_pointnext(m,'tests/checkpoints/model.pt');m2<-load_pointnext('tests/checkpoints/model.pt','cuda');after<-with_no_grad({m2(x$x,x$f)})
+stopifnot(torch_allclose(before,after,rtol=1e-6,atol=1e-6))
+result2<-train_pointnext(m2,train,val,epochs=2,resume='tests/checkpoints/latest.pt',checkpoint_dir='tests/checkpoints',augment=FALSE,batch_size=2,class_weights=c(1,2))
+stopifnot(result2$epoch==2L)
+stopifnot(inherits(try(train_pointnext(m,train,train,epochs=1),silent=TRUE),'try-error'))
+metrics<-pointnext_metrics(c('a','a','b','b'),c('a','b','b','b'),c('a','b'));stopifnot(metrics$accuracy==.75,metrics$confusion[1,2]==1,metrics$per_class$IoU[2]==2/3)
+cat('Save/load equivalence, training resume, metrics, spatial split rejection passed\n')
+
+} else cat('SKIP: configured native CUDA backend required for this integration test\n')
+
