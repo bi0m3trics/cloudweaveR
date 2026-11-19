@@ -68,7 +68,8 @@ render_model_diagnostics <- function(laz, family=c('forest_tls_mls','wui_als'),
     left <- .025+(index-1)*.326
     par(fig=c(left,left+.31,.34,.83),mar=c(2,1,2,1),new=index>1)
     plot(x,y,type='n',axes=FALSE,asp=1,xlab='',ylab='',xlim=bounds_x,ylim=bounds_y)
-    points(x[order_ids],y[order_ids],pch='.',cex=.65,col=col[order_ids])
+    points(x[order_ids],y[order_ids],pch=if(forest)'.'else 16,
+           cex=if(forest).65 else .18,col=col[order_ids])
     if(!forest) {
       axis(1,at=c(0,500,1000),labels=c('0','500','1,000'),cex.axis=.75,tck=-.015)
       axis(2,at=c(0,500,1000),labels=c('0','500','1,000'),cex.axis=.75,tck=-.015,las=1)
