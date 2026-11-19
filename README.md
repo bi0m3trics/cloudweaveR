@@ -1,4 +1,4 @@
-# cloudweaverR
+# cloudweaveR <img src="docs/branding/cloudweaveR-hex.png" width="150" align="right" alt="cloudweaveR hex logo" />
 
 Python-free PointNeXt-S training, transfer learning, and semantic segmentation
 for TLS, MLS, and ALS point clouds from R. For TLS/MLS inventories, CloudWeaver
@@ -11,6 +11,8 @@ backend. It reads standard LAS/LAZ data, applies a checkpoint-bound
 preprocessing recipe, trains or predicts with PointNeXt-S, and writes new
 LAS/LAZ files plus CSV metrics and provenance. Python and Conda are not part of
 the intended runtime.
+
+<img src="docs/branding/cloudweaveR-banner.png" width="100%" alt="cloudweaveR workflow: semantic segmentation and tree inventory for TLS, MLS, and ALS point clouds" />
 
 ## Windows installation
 
