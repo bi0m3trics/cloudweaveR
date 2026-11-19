@@ -1,0 +1,41 @@
+{
+  "points": 26146412,
+  "standard_fields_preserved": [
+    "intensity",
+    "classification",
+    "return_number",
+    "number_of_returns",
+    "gps_time",
+    "point_source_id",
+    "withheld",
+    "overlap",
+    "synthetic",
+    "key_point",
+    "scanner_channel",
+    "scan_direction_flag",
+    "edge_of_flight_line",
+    "user_data"
+  ],
+  "max_coordinate_difference": 0.0,
+  "scan_angle_changed_points": 13067344,
+  "scan_angle_max_difference_degrees": 0.006,
+  "scan_angle_note": "Stock rlas read/write round trip changes some LAS 1.4 scan angles by one 0.006-degree storage unit.",
+  "extra_fields": [
+    "pred_label",
+    "pred_conf",
+    "hag"
+  ],
+  "class_counts": [
+    12115529,
+    9990205,
+    197823,
+    35536,
+    298699,
+    66008,
+    1592489,
+    1850123
+  ],
+  "withheld_points": 3651275,
+  "confidence_and_hag_finite": true,
+  "validation": "PASS"
+}

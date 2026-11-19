@@ -1,0 +1,37 @@
+{
+  "family": "forest_tls_mls",
+  "input_prediction": "IFDP_739890_3462330_semantic.laz",
+  "points": 14425913,
+  "confidence_mean": 0.69274152,
+  "confidence_median": 0.66868651,
+  "fraction_confidence_below_0_6": 0.3721691,
+  "hag_quantiles": {
+    "minimum": 0,
+    "median": 4.64576864,
+    "p95": 11.99678078,
+    "p99_5": 15.71030865,
+    "maximum": 18.1105175
+  },
+  "displayed_points": 350000,
+  "sample_seed": 43,
+  "note": "Predictions without reference labels; confidence and class shares are not accuracy measures.",
+  "withheld_points": 0,
+  "foliage_probability_mean": 0.33425016,
+  "source_file": "IFDP_739890_3462330.laz",
+  "source_sha256": "310666ec9da9c11d6d864241e0b50c210b0e26a4582f1faaecc689873e4d4ed6",
+  "input_points": 17381775,
+  "prediction_sha256": "9ea6d376f36353be0b43f3a651bfb22990968460f3d68142ceba148a559bc69b",
+  "model_sha256": "34ac62d8f7449100dbe38fe5209084c29f491c8f712f14f8e6f32376dd1829b4",
+  "package": "0.3.1",
+  "device": "cuda",
+  "processing_seconds": 178.44,
+  "timing_definition": "Wall seconds. Processing includes LAS/LAZ I/O, preprocessing, features, prediction and export; model loading is reported separately.",
+  "als_intensity_encoding": null,
+  "inference_options": {
+    "threads": 8,
+    "batch_size": 8,
+    "spatial_votes": null,
+    "recipe": "saved ScanSect KNN",
+    "max_points": 40000000
+  }
+}

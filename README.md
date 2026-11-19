@@ -115,6 +115,49 @@ functions and upgrade risks are listed in the [Arbor compatibility guide](docs/a
 See the [inventory guide](docs/arbor-integration.md) for controls, field
 definitions, sidecars and limitations.
 
+## See the models on real scans
+
+These figures use predictions from the released **0.3.1** models on the named
+files. They show HAG, semantic classes, and winning-class confidence. Displays
+use a reproducible sample of 350,000 points; class counts use every output point.
+Class percentages describe point shares, not land-cover area.
+Click either figure to enlarge it.
+
+### Forest TLS/MLS: longleaf pine
+
+`IFDP_739890_3462330.laz` is a dense 30 x 30 meter scan. The forest model separates
+ground, low vegetation, trunk, branches, foliage, coarse woody debris, and
+miscellaneous points. It retained **14,425,913 of 17,381,775 points**
+after its saved preprocessing/filtering recipe.
+
+[![Forest model: HAG, seven semantic classes, confidence, and full-cloud class counts](docs/figures/model-examples/forest-model-diagnostics.png)](docs/figures/model-examples/forest-model-diagnostics.png)
+
+This example also exposes uncertainty: **37.22%** of output
+points have `pred_conf < 0.60`. That threshold is a review aid, not a rejection
+rule or an accuracy estimate. `foliage_prob` is the separate class-4 probability;
+it is different from winning-class confidence when another class wins.
+
+### WUI ALS: Coconino, Arizona
+
+`USGS_LPC_AZ_Coconino_2019_B19_w1414n1474.laz` is a 1 x 1 kilometer airborne tile.
+The **DALES-trained WUI model** predicts ground, vegetation, cars, trucks, power
+lines, fences, poles, and buildings. Unlike the forest model, it does not split
+vegetation into trunk, branches, and foliage. This run used all **26,146,412 points**
+and explicitly declared uint16 intensity encoding.
+
+[![WUI model: HAG, eight semantic classes, confidence, and full-tile class counts](docs/figures/model-examples/wui-model-diagnostics.png)](docs/figures/model-examples/wui-model-diagnostics.png)
+
+The USGS source includes **3,651,275 withheld-flagged points**, retained in this
+demonstration. Mean confidence is **0.500**, with
+**96.56%** below 0.60. These are model scores, not validation
+against reference labels. The very high low-confidence fraction makes this
+a transfer example that needs careful review. High confidence can still accompany errors on a new
+site or sensor. Class codes belong to their model family: forest class 2 means
+trunk; WUI class 2 means vegetation. Neither legend is the ASPRS Classification
+dictionary.
+
+[Example provenance, limitations, timings, and reproduction](docs/model-examples.md).
+
 ## Model families
 
 ```r
