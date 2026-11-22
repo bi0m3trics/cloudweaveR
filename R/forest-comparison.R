@@ -14,7 +14,6 @@
 #' @param device Torch device used when checkpoint paths are supplied.
 #' @param ... Passed to [cloudweaver_predict_file()].
 #' @return The comparison LAS object, invisibly.
-#' @export
 cloudweaver_compare_forest <- function(
     path, reference_model, challenger_model,
     output = sub("[.]la[sz]$", "_model_comparison.laz", path, ignore.case = TRUE),

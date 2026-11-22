@@ -20,9 +20,9 @@ if (anyNA(c(batch_size, points_per_crop, warmup, iterations)) ||
   stop("invalid benchmark dimensions")
 }
 
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 load_started <- proc.time()[["elapsed"]]
-model <- load_pointnext(checkpoint, device = "cuda")
+model <- cloudweaverR:::load_pointnext(checkpoint, device = "cuda")
 torch::cuda_synchronize()
 load_seconds <- proc.time()[["elapsed"]] - load_started
 torch::torch_manual_seed(43)

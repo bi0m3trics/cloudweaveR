@@ -19,9 +19,9 @@ if (!identical(prepared$datasets$train$feature_schema, spec$feature_schema) ||
     !identical(prepared$datasets$validation$feature_schema, spec$feature_schema)) {
   stop("prepared DALES schemas do not match the run specification")
 }
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
-saveRDS(cloudweaver_backend_info(), file.path(run_dir, "backend-info.rds"))
+saveRDS(cloudweaverR:::cloudweaver_backend_info(), file.path(run_dir, "backend-info.rds"))
 latest <- file.path(run_dir, "checkpoints", "latest.pt")
 resume <- if (file.exists(latest)) latest else NULL
 fit <- cloudweaver_train(
@@ -30,7 +30,7 @@ fit <- cloudweaver_train(
   max_epochs_this_run = 100L, validation_batch_size = 8L, verbose = TRUE
 )
 best_path <- file.path(run_dir, "checkpoints", "best.pt")
-best <- load_pointnext(best_path, device = "cuda")
+best <- cloudweaverR:::load_pointnext(best_path, device = "cuda")
 test_value <- readRDS(test_path)
 test <- if (is.null(test_value$dataset)) test_value else test_value$dataset
 if (!identical(test$feature_schema, best$config$feature_schema)) {

@@ -30,14 +30,14 @@ Maintainers: [commit, push, and publish the prepared Windows assets](docs/github
 1. Install 64-bit Windows R 4.6.x, an NVIDIA driver compatible with the bundled
    runtime, and the Microsoft Visual C++ x64 runtime.
 2. If downloading the numbered GitHub release parts, run the supplied
-   `Join-Release.ps1` first. Extract `cloudweaverR-0.3.1-Windows-Setup.zip`; keep `payload` beside
+   `Join-Release.ps1` first. Extract `cloudweaverR-<version>-Windows-Setup.zip`; keep `payload` beside
    `Cloudweaver-Setup.exe`.
 3. Run `Cloudweaver-Setup.exe diagnose`, then
    `Cloudweaver-Setup.exe install` from PowerShell or Command Prompt.
 4. Run `segment-files.R` with your MLS/TLS and/or ALS LAZ paths, as shown below.
 
 The installer uses a versioned private library under
-`%LOCALAPPDATA%/cloudweaverR/0.3.1` and normally does not need elevation.
+`%LOCALAPPDATA%/cloudweaverR/<version>` and normally does not need elevation.
 The offline bundle contains the tested R dependencies, R torch 0.17.0 /
 LibTorch 2.8.0+cu128 runtime, binary package, and both models. Installation runs
 a real CUDA forward/gradient proof. Python, Conda, Rtools, Visual Studio, CMake,
@@ -57,11 +57,37 @@ path are present. This includes native isolated-voxel filtering, CSF/PTD and
 HAG, deterministic eigenfeatures, transactional LAS publication, unified
 training/prediction APIs, and an optional learned-semantics-to-Arbor instance
 bridge. The forest 100-epoch qualification run is complete and the DALES run
-is recorded in the qualification report. Release 0.3.1 ships the original
-ScanSect 2,000-epoch seed-43 weights migrated to the native forest runtime,
-and DALES's best validation checkpoint (epoch 547 from the completed
-1,000-epoch run). It does not ship the weaker 100-epoch forest experiment as
-the default forest model. Validation on another sensor/site remains necessary.
+is recorded in the qualification report. Release 0.3.3 bundles the original ScanSect seed-43 forest weights and the XYZ-only WUI PointNeXt-S checkpoint. Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
+
+## Choose a workflow
+
+| Task | R function | Result |
+| --- | --- | --- |
+| Classify a TLS/MLS or ALS scan | `segment_lidar()` | Semantic LAS/LAZ and an R LAS object |
+| Measure individual forest trees | `cloudweaver_inventory_file()` | Attributed LAS/LAZ, tree CSV and audit files |
+| Align two TLS/MLS scans | `register_tls_scans()` | Merged cloud in the reference frame and JSON transforms |
+| Align using forest ground and boles | `register_tls_scans_semantic()` | Merged cloud and refinement diagnostics |
+| Train or fine-tune a checkpoint | `cloudweaver_train()`, `cloudweaver_transfer()` | Training records and checkpoints |
+| Inspect labels, confidence or tree IDs | `view_lidar()` | Interactive RStudio Viewer widget |
+
+```r
+library(cloudweaverR)
+forest <- "models/forest_tls_mls/best.pt"
+wui <- "models/wui_als/best.pt"
+segment_lidar("airborne.laz", wui)
+trees <- cloudweaver_inventory_file("forest.laz", forest, output_dir = "inventory")
+read.csv(trees$paths$trees)
+view_lidar(trees$paths$las, field = "treeID")
+register_tls_scans("reference.laz", "moving.laz")
+register_tls_scans_semantic("reference.laz", "moving.laz", forest,
+                            output = "moving_semantic_registered.laz")
+```
+
+Registration runs on the CPU with the package's C++ spatial index and R LAS/LAZ
+I/O. Both scans and the merged result must fit in host memory. With two classified
+forest scans, omit the model to reuse their `pred_label` and `hag` fields.
+Open `help(package = "cloudweaverR")` for the public function index. Each function has its own help page, including `?segment_lidar`, `?register_tls_scans_semantic` and `?view_lidar`.
+
 
 ## Segment MLS/TLS and ALS files
 
@@ -75,8 +101,7 @@ Either input can be omitted. For RStudio, edit the three paths at the top of
 `examples/segment-files.R` and Source it. Results include a new semantic LAZ
 for each input, `pred_label`, `pred_conf`, class legends/counts, and timing
 records. Forest output also retains `hag` and `foliage_prob`. Original files
-are not overwritten. ALS intensity defaults to declared uint16; use
-`--als-intensity=uint8` only when that is the sensor's actual encoding.
+are not overwritten. The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Source intensity is preserved.
 
 The script defaults to CUDA, forest batch size 8 and ALS batch size 2. For
 less VRAM, use `--forest-batch=2 --als-batch=1`. Preprocessing loads the cloud
@@ -118,8 +143,8 @@ definitions, sidecars and limitations.
 ## See the models on real scans
 
 These figures use predictions from the released **0.3.1** models on the named
-files. They show HAG, semantic classes, and winning-class confidence. Displays
-use a reproducible sample of 350,000 points; class counts use every output point.
+files. The forest preview shows HAG, semantic classes, and winning-class confidence.
+The WUI preview shows the same three fields in a top-down view.
 Class percentages describe point shares, not land-cover area.
 Click either figure to enlarge it.
 
@@ -130,7 +155,9 @@ ground, low vegetation, trunk, branches, foliage, coarse woody debris, and
 miscellaneous points. It retained **14,425,913 of 17,381,775 points**
 after its saved preprocessing/filtering recipe.
 
-[![Forest model: HAG, seven semantic classes, confidence, and full-cloud class counts](docs/figures/model-examples/forest-model-diagnostics.png)](docs/figures/model-examples/forest-model-diagnostics.png)
+<a href="docs/figures/model-examples/forest-model-diagnostics.png"><img src="docs/figures/model-examples/forest-model-preview.png" width="620" alt="Longleaf pine forest predictions. Left to right: height above ground, predicted classes, prediction confidence." /></a>
+
+*Left to right: height above ground, predicted classes, and prediction confidence.*
 
 This example also exposes uncertainty: **37.22%** of output
 points have `pred_conf < 0.60`. That threshold is a review aid, not a rejection
@@ -139,24 +166,40 @@ it is different from winning-class confidence when another class wins.
 
 ### WUI ALS: Coconino, Arizona
 
-`USGS_LPC_AZ_Coconino_2019_B19_w1414n1474.laz` is a 1 x 1 kilometer airborne tile.
-The **DALES-trained WUI model** predicts ground, vegetation, cars, trucks, power
-lines, fences, poles, and buildings. Unlike the forest model, it does not split
-vegetation into trunk, branches, and foliage. This run used all **26,146,412 points**
-and explicitly declared uint16 intensity encoding.
+The 1 × 1 kilometer USGS tile `w1412n1455` shows the DALES-trained XYZ-only
+PointNeXt-S development checkpoint after 100 epochs. Inference used 50-meter
+cores, a 5-meter buffer, and up to 8,192 representatives per window. All
+**15,558,784 original points** received a prediction.
 
-[![WUI model: HAG, eight semantic classes, confidence, and full-tile class counts](docs/figures/model-examples/wui-model-diagnostics.png)](docs/figures/model-examples/wui-model-diagnostics.png)
+<a href="docs/figures/model-examples/wui-buffered-results.png"><img src="docs/figures/model-examples/wui-buffered-preview.png" width="620" alt="Coconino tile w1412n1455 showing height above ground, predicted classes, and prediction confidence from left to right." /></a>
 
-The USGS source includes **3,651,275 withheld-flagged points**, retained in this
-demonstration. Mean confidence is **0.500**, with
-**96.56%** below 0.60. These are model scores, not validation
-against reference labels. The very high low-confidence fraction makes this
-a transfer example that needs careful review. High confidence can still accompany errors on a new
-site or sensor. Class codes belong to their model family: forest class 2 means
-trunk; WUI class 2 means vegetation. Neither legend is the ASPRS Classification
-dictionary.
+*Left: height above ground (0–30+ m). Center: predicted classes. Brown = ground (2), green = vegetation (displayed as
+high vegetation, 5), red = buildings (6), and yellow = conductor wires (14).
+Blue = cars (64), orange = trucks (65), purple = fences (66), and pink = poles
+(67). Codes 64–67 are user-defined. The model predicts one vegetation class
+across heights. Right: prediction confidence from blue (0%) to red (100%).*
 
-[Example provenance, limitations, timings, and reproduction](docs/model-examples.md).
+[ASPRS LAS class definitions](https://asprslas.org/stable/02.00_definition.html).
+The height panel uses a 2 m ground surface derived from the original USGS class-2 returns. Height above ground is a visualization field for this XYZ-only model. The colors are figure styling. The display mapping does not change source LAS
+classification or CloudWeaver's `pred_label` codes.
+
+Ground, vegetation, and buildings account for **51.12%**, **44.35%**, and **3.92%**
+of the predicted points, respectively. Mean confidence was **84.42%**, and
+**1.94%** of points had confidence below 0.60. These percentages summarize
+the model output. Accuracy on this USGS tile has not been measured against
+reference labels.
+
+[Forest example and earlier WUI example provenance](docs/model-examples.md).
+
+## WUI execution improvements (development)
+
+The development source adds cross-tile crop batching, bounded spool/context
+caching, CPU preparation during GPU work, and native array/result handling.
+Legacy singleton tails are retained to avoid the numerical changes seen when
+all crops are combined indiscriminately. Defaults remain conservative; larger
+batches require enough GPU memory and can still change predictions near ties.
+See [execution controls, compatibility, and validation](docs/wui-performance.md).
+The published 0.3.1 Windows deployment predates these changes.
 
 ## Model families
 
@@ -169,7 +212,7 @@ forest <- cloudweaver_model_spec("forest_tls_mls", epochs = 100)
 wui    <- cloudweaver_model_spec("wui_als", epochs = 100)
 ```
 
-The WUI ALS model defaults to the 13-channel `eigen13` preset. Intensity is never inferred
+For training new models, the WUI model specification defaults to the 13-channel `eigen13` preset. Intensity is never inferred
 from the largest value in a file. The model specification records its source,
 encoding, calibration bounds, and out-of-range policy:
 
@@ -200,28 +243,6 @@ retained only to reproduce earlier experiments.
 The families share an implementation, not a label space. Checkpoints embed and
 enforce their own class, feature, crop, voxel, ground, HAG, and training
 contracts.
-
-## Intended workflows
-
-```r
-# Model creation (untrained)
-spec <- cloudweaver_model_spec("forest_tls_mls", epochs = 100)
-model <- cloudweaver_build_model(spec, device = "cuda")
-
-# Existing native checkpoint workflow
-model <- cloudweaver_load_model("models/forest/best.pt", device = "cuda")
-result <- cloudweaver_predict_file(
-  "plot.laz",
-  model,
-  output = "plot_classified.laz",
-  work_dir = "plot-work"
-)
-```
-
-The completed unified API will also accept vectors of files and
-`lidR::LAScatalog` objects, produce combined CSV summaries, support resumable
-training and transfer learning, and optionally apply Arbor's MLS/TLS instance
-and QSM workflow after learned semantics.
 
 ## Core dependencies
 

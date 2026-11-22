@@ -19,10 +19,10 @@
 .cloudweaver_model_schema <- function(model) {
  .cloudweaver_voxel_contract(model)
  cfg<-model$config;schema<-cfg$feature_schema
- supported<-list(forest7=cloudweaver_forest_schema(preset='eigen7')$names,forest12=cloudweaver_forest_schema(preset='eigen12')$names,intensity8=pointnext_dales_schema(include_intensity=FALSE)$names,intensity9=pointnext_dales_schema(include_intensity=TRUE)$names,shape12=pointnext_shape_schema()$names,eigen13=cloudweaver_wui_schema('eigen13')$names)
+ supported<-list(forest7=cloudweaver_forest_schema(preset='eigen7')$names,forest12=cloudweaver_forest_schema(preset='eigen12')$names,intensity8=pointnext_dales_schema(include_intensity=FALSE)$names,intensity9=pointnext_dales_schema(include_intensity=TRUE)$names,shape12=pointnext_shape_schema()$names,eigen13=cloudweaver_wui_schema('eigen13')$names,geometry12=cloudweaver_wui_schema('geometry12')$names)
  preset<-names(supported)[vapply(supported,identical,logical(1),schema$names)]
  if(length(preset)!=1L)stop('LAS interface received an unsupported predictor schema')
- if(preset%in%c('shape12','eigen13')) {
+ if(preset%in%c('shape12','eigen13','geometry12')) {
   g<-schema$geometry
   if(!identical(g$method,'balanced_cube')||!identical(g$version,1L)||!identical(g$weighting,'inverse_cell_count_within_query'))stop('Unsupported balanced-cube geometry contract')
   invisible(pointnext_geometry_balanced(matrix(0,1,3),neighborhood=g$neighborhood,cell_size=g$cell_size,origin=g$origin,threads=1L))
@@ -50,7 +50,9 @@ cloudweaver_load_model <- function(path,device='cuda',native_dll=NULL) {
   if(identical(manifest$format,'cloudweaverR-model-v1')&&(!identical(basename(path),manifest$checkpoint)||!identical(digest::digest(file=path,algo='sha256'),manifest$sha256)))stop('Transferred model checksum/path mismatch')
  }
  if(is.null(native_dll))pointnext_native_load()else pointnext_native_load(native_dll)
- model<-load_pointnext(path,device=device);.cloudweaver_model_schema(model);model
+ model<-load_pointnext(path,device=device)
+ if(!.cloudweaver_uses_wui_blocks(model$config)).cloudweaver_model_schema(model)
+ model
 }
 cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
  .cloudweaver_require_las(las);schema<-.cloudweaver_model_schema(model);cfg<-schema$preprocessing
@@ -127,13 +129,13 @@ cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
  if(public)las<-.cloudweaver_export_fields(las)
  lidR::writeLAS(las,path,index=FALSE)
 }
-.cloudweaver_segment_impl <- function(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,feature_builder=NULL,feature_id=NULL) {
+.cloudweaver_segment_impl <- function(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,feature_builder=NULL,feature_id=NULL,spatial_engine=c("batched","reference"),reference_batch_size=2L) {
  .cloudweaver_require_las(las);schema<-.cloudweaver_model_schema(model)
  if(any(c('pred_label','pred_conf','pred_confidence')%in%names(las@data)))stop('LAS already has prediction attributes; remove them explicitly before replacing predictions')
  if(!is.null(output)&&file.exists(output))stop('Output already exists: ',output)
  if(nrow(las@data)>max_points)stop('LAS exceeds preprocessing max_points; partition it spatially')
  dir.create(work_dir,recursive=TRUE,showWarnings=FALSE)
- config<-list(version=2L,source=.cloudweaver_las_signature(las),model=.model_signature(model),preprocessing=schema$preprocessing,lidR=as.character(utils::packageVersion('lidR')),rlas=as.character(utils::packageVersion('rlas')))
+ config<-list(version=2L,source=.cloudweaver_las_signature(las),model=.model_signature(model),preprocessing=schema$preprocessing,geometry_runtime=.cloudweaver_geometry_runtime(schema),lidR=as.character(utils::packageVersion('lidR')),rlas=as.character(utils::packageVersion('rlas')))
  if(!is.null(feature_id))config$feature_source<-feature_id
  config_path<-file.path(work_dir,'las-config.rds')
  if(file.exists(config_path)){if(!identical(readRDS(config_path),config))stop('LAS work directory contains a different source, model or preprocessing stack')}else {
@@ -150,7 +152,7 @@ cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
   if(!file.rename(temporary,feature_path))stop('Feature LAS commit failed')
   rm(features);gc()
  }
- report<-predict_pointnext_las(model,feature_path,file.path(work_dir,'prediction'),point_budget=model$config$crop_point_budget,read_points=read_points,memory_budget_mb=memory_budget_mb,batch_size=batch_size,spatial_votes=spatial_votes)
+ report<-predict_pointnext_las(model,feature_path,file.path(work_dir,'prediction'),point_budget=model$config$crop_point_budget,read_points=read_points,memory_budget_mb=memory_budget_mb,batch_size=batch_size,spatial_votes=spatial_votes,spatial_engine=spatial_engine,reference_batch_size=reference_batch_size)
  if(report$points!=nrow(las@data)||report$min_coverage!=spatial_votes)stop('Prediction coverage or source point count mismatch')
  labels<-integer(nrow(las@data));confidence<-numeric(nrow(las@data));con<-file(report$output,'rt');on.exit(close(con),add=TRUE);header<-readLines(con,1);count<-0
  repeat {

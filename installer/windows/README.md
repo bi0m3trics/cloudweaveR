@@ -1,4 +1,4 @@
-# cloudweaverR 0.3.1 — Windows deployment
+# cloudweaverR 0.3.3 — Windows deployment
 
 This bundle contains the Windows R package, both semantic models, the tested
 R dependencies, the Torch/Lantern CUDA runtime, source code, documentation,
@@ -30,7 +30,7 @@ Run from the extracted directory in PowerShell:
 
 If R is not found, add `--rscript "C:/Program Files/R/R-4.6.0/bin/Rscript.exe"`.
 The installer verifies all payload hashes, installs into
-`%LOCALAPPDATA%/cloudweaverR/0.3.1`, runs native GPU forward/gradient and
+`%LOCALAPPDATA%/cloudweaverR/0.3.3`, runs native GPU forward/gradient and
 convolution checks, and loads both models. It does not overwrite your usual
 R package library. Logs are under `%LOCALAPPDATA%/cloudweaverR/logs`.
 Close R sessions using this release before running `repair` after an interrupted
@@ -61,15 +61,7 @@ use `models_dir` / `--models=PATH`; the directory must contain
 `forest_tls_mls/best.pt` and/or `wui_als/best.pt` and their manifests.
 Full options: `Rscript segment-files.R --help`.
 
-Use metric coordinates. ALS intensity defaults to **uint16 (0–65535)**, matching
-training. If the sensor actually uses uint8, explicitly pass
-`--als-intensity=uint8` (or `als_intensity_encoding="uint8"` in R). The script
-does not guess the encoding from a tile's maximum or change source Intensity.
-
-Default batches are forest 8 and ALS 2. Reduce them on smaller GPUs with
-`--forest-batch=2 --als-batch=1`. `--device=cpu` supports small checks and is slow
-for large clouds. The default point guard is 120 million; adjust `--max-points`
-or partition large clouds for the receiving computer's RAM.
+Use metric coordinates. The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Source intensity is preserved. Reduce the forest batch size on smaller GPUs. Buffered WUI inference processes one block at a time.
 
 ## Outputs and models
 
@@ -80,7 +72,7 @@ never overwritten. Processing times include read/write and preprocessing;
 model loading is recorded separately.
 
 Both models write **pred_label** and **pred_conf**. Forest output also
-contains **hag** and **foliage_prob**. WUI ALS also contains **hag**.
+contains **hag** and **foliage_prob**.
 Inventory adds **treeID**; other diagnostics remain in sidecar files. View `pred_label` as a scalar field in CloudCompare; model
 class IDs are not LAS/ASPRS Classification codes.
 
@@ -88,9 +80,7 @@ class IDs are not LAS/ASPRS Classification codes.
   and exact heap crop selection. June validation: 99.9738% agreement with
   ScanSect; identical labels, HAG, foliage and confidence to the earlier
   native run. IVF removes isolated points according to the saved contract.
-- ALS: DALES eigen13 best validation checkpoint, epoch 547 from the completed
-  1,000-epoch run (validation mean IoU 0.7721). Its performance on a new sensor
-  or site is not established by that DALES score.
+- WUI ALS: Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
 
 Forest codes: 0 ground, 1 low vegetation, 2 tree trunk, 3 tree branches,
 4 tree foliage, 5 coarse woody debris, 6 miscellaneous/other.
@@ -123,7 +113,7 @@ installed, records the actual CUDA binary targets, builds source and binary
 packages, copies dependencies and model bundles, and creates a versioned ZIP.
 It refuses to delete or overwrite an existing release directory.
 
-## Arbor inventory in 0.3.1
+## Arbor inventory in 0.3.3
 
 `inventory-file.R` is installed beside `segment-files.R`. Source it in a fresh R
 session, then call `inventory_laz_file()` on raw TLS/MLS input.

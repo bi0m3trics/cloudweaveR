@@ -14,7 +14,6 @@
 #' @return A numeric matrix containing verticality, linearity, planarity,
 #'   sphericity, anisotropy, neighborhood size, deterministically oriented
 #'   normals, and a validity flag.
-#' @export
 cloudweaver_forest_geometry <- function(
     xyz,
     radius = 0.10,

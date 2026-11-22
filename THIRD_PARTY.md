@@ -21,3 +21,7 @@ for its Arbor and rlas binaries.
 
 Model provenance is recorded in `docs/model-cards.md`. Source licensing does not
 replace the terms applicable to upstream datasets or third-party runtimes.
+
+## Registration
+
+Pairwise registration uses the package C++ spatial index, covariance normals, and native R LAS I/O. The stage design follows ScanSect and the [HDMapping registration workflow](https://github.com/MapsHD/HDMapping).

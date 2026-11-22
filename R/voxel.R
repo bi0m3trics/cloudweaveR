@@ -22,7 +22,11 @@ cloudweaver_voxel_sample <- function(xyz,voxel_size=.14,origin=c(0,0,0)) {
  result$voxel_size<-voxel_size;result$origin<-origin;result
 }
 
-cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,voxel_size=NULL,voxel_origin=c(0,0,0),voxel_features=c('full','voxel')) {
+cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,voxel_size=NULL,voxel_origin=c(0,0,0),voxel_features=c('full','voxel'),spatial_engine=c('batched','reference'),reference_batch_size=2L) {
+ if(.cloudweaver_uses_wui_blocks(model$config)) {
+  if(!is.null(voxel_size))stop('Buffered WUI inference uses its saved 15 cm sampling grid')
+  return(.cloudweaver_segment_wui_blocks(las,model,output,threads,max_points))
+ }
  if(identical(model$config$point_sampling,'full_resolution')&&!is.null(voxel_size))stop('This checkpoint requires full-resolution points; voxel decimation is incompatible')
  saved<-.cloudweaver_voxel_contract(model)
  if(.cloudweaver_scansect_voxel_contract(saved)) {
@@ -35,7 +39,7 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
   if(missing(voxel_features))voxel_features<-saved$features
   if(!identical(as.double(voxel_size),as.double(saved$size))||!identical(as.double(voxel_origin),as.double(saved$origin))||!identical(voxel_features,saved$features))stop('Prediction voxel grid/features differ from the trained checkpoint contract')
  }
- args<-list(las=las,model=model,output=output,work_dir=work_dir,spatial_votes=spatial_votes,threads=threads,max_points=max_points,read_points=read_points,memory_budget_mb=memory_budget_mb,batch_size=batch_size)
+ args<-list(las=las,model=model,output=output,work_dir=work_dir,spatial_votes=spatial_votes,threads=threads,max_points=max_points,read_points=read_points,memory_budget_mb=memory_budget_mb,batch_size=batch_size,spatial_engine=spatial_engine,reference_batch_size=reference_batch_size)
  if(is.null(voxel_size))return(do.call(.cloudweaver_segment_impl,args))
  .cloudweaver_require_las(las);schema<-.cloudweaver_model_schema(model);mode<-match.arg(voxel_features)
  extra<-c('pred_label','pred_conf','pred_direct','pred_rep_id')

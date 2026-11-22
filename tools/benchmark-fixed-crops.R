@@ -8,10 +8,10 @@ suppressPackageStartupMessages(library(cloudweaverR))
 checkpoint <- normalizePath(args[[1L]], winslash = "/", mustWork = TRUE)
 dataset_path <- normalizePath(args[[2L]], winslash = "/", mustWork = TRUE)
 prefix <- normalizePath(args[[3L]], winslash = "/", mustWork = FALSE)
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 value <- readRDS(dataset_path)
 if (!is.null(value$dataset)) value <- value$dataset
-result <- cloudweaver_benchmark_checkpoint(
+result <- cloudweaverR:::cloudweaver_benchmark_checkpoint(
   checkpoint, value, device = "cuda", blocks = length(value$blocks), warmup = 3L
 )
 dir.create(dirname(prefix), recursive = TRUE, showWarnings = FALSE)

@@ -3,7 +3,7 @@
 | Family | Checkpoint provenance | Classes | Intended input |
 |---|---|---|---|
 | forest_tls_mls | Original ScanSect 2000-epoch seed-43 weights migrated to native R | 0 ground, 1 low vegetation, 2 trunk, 3 branches, 4 foliage, 5 coarse woody debris, 6 miscellaneous | TLS/MLS in meters |
-| wui_als | Best validation checkpoint at epoch 547 of the completed 1000-epoch DALES run | Checkpoint-bound DALES class dictionary | Wildland-urban interface ALS with declared intensity encoding |
+| wui_als | Epoch 99 of the 500-epoch XYZ-only PointNeXt-S run | DALES classes 1 through 8 | WUI ALS in meters |
 
 Checkpoints and manifests ship in the offline release under `payload/models/`;
 they are intentionally absent from Git history. The model manifest/checksum,
@@ -12,7 +12,7 @@ feature schema, preprocessing and inference contract travel together. The weaker
 
 TLS/MLS processing uses native ScanSect-compatible IVF, ground/HAG and features;
 the migration was checked for label agreement and native preprocessing parity.
-ALS defaults to the 13-channel eigen13 contract and declared uint16 intensity.
+The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Source intensity is preserved. Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
 Set the correct sensor encoding explicitly; do not infer it from a file maximum.
 
 `pred_conf` is retained for both families. It is the model's predicted score,
@@ -35,3 +35,26 @@ Forest `foliage_prob` is the averaged **CloudWeaver class-4 probability**, using
 the migrated ScanSect forest checkpoint. It is not Arbor's likelihood or an
 instance-assignment score. `pred_conf` is the winning-class probability. WUI ALS
 has vegetation, not a distinct foliage class, and exports no foliage probability.
+
+## Geometry-only WUI candidate
+
+The development `geometry12` preset uses local XYZ, HAG, linearity, planarity,
+sphericity, anisotropy, verticality, and three normal components. It does not
+use intensity, return counts, point counts, spacing, or density as predictors.
+The released `eigen13` model remains unchanged until the new candidate is evaluated.
+
+`tools/train-wui-geometry12.R` projects the existing DALES crop banks onto these
+12 channels and trains from random initialization, preserving tile-level splits,
+labels, masks, crops, and class weights. The original intensity-trained weights
+are not reused. Validation macro IoU selects the best checkpoint.
+
+Spatial balancing and random-retention augmentation remain enabled. They are
+sampling methods, not density predictor channels. Cached shape features are
+not recomputed after random thinning; this augmentation alone does not simulate
+all effects of a different sensor. Geometry and HAG still depend on coverage,
+neighborhood support, and ground estimation. No cross-dataset robustness is
+claimed until the candidate is checked on held-out DALES and external ALS data.
+
+Example: `Rscript tools/train-wui-geometry12.R PREPARED_RDS NEW_RUN_DIRECTORY 100 train`.
+Use a new directory for a different epoch/scheduler configuration. The saved
+protocol binds the schema, crop source hash, initialization, seed, and duration.

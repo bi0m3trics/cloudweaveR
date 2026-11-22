@@ -35,4 +35,7 @@
 }
 
 # Backward-compatible API name; new code should use cloudweaver_wui_schema.
-cloudweaver_dales_schema <- function(...) cloudweaver_wui_schema(...)
+cloudweaver_dales_schema <- function(...) {
+  .Deprecated("cloudweaver_wui_schema")
+  cloudweaver_wui_schema(...)
+}

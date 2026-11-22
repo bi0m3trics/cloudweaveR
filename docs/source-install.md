@@ -23,8 +23,8 @@ Arbor 1.1.5 at commit `a2b487f4a23236a42eec50cb6583a5eae15593ed` and stock rlas
 adapter boundaries and upgrade checklist are in `docs/arbor-compatibility.md`.
 
 For a Windows CUDA source build, follow `docs/windows.md` and run
-`tools/build-windows.R`, then `tools/stage-native.R`. Reinstall and run
-`cloudweaverR::pointnext_gpu_check()` in a fresh R session. Compiled GPU targets
+`tools/build-windows.R`, then `tools/stage-native.R`. Reinstall and load the forest checkpoint with
+`cloudweaverR::cloudweaver_load_model("models/forest_tls_mls/best.pt", device = "cuda")` in a fresh R session. Compiled GPU targets
 are not a substitute for hardware validation. Linux/macOS full prediction is
 not certified by the Windows tests.
 

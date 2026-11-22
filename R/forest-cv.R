@@ -118,7 +118,6 @@
 #'   rare-class-centered, core-supervised crops.
 #' @param rare_classes Forest class codes used for rare anchors.
 #' @return Fold datasets and an auditable preparation contract.
-#' @export
 cloudweaver_prepare_forest_cv <- function(
     cache_dir, output_dir, feature_preset = c("eigen7", "eigen12"),
     folds = 3L, point_budget = 16384L, crops_per_cell = 8L,

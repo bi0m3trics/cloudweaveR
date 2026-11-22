@@ -16,18 +16,18 @@ if(file.exists(benchmark_path)&&file.exists(metrics_path)){
  stopifnot(identical(previous$checkpoint_sha256,checkpoint_hash),identical(previous$source_sha256,source_hash))
  cat('Completed full validation tile already exists:',label,'\n');quit(status=0)
 }
-pointnext_native_load();torch_set_num_threads(4);model<-load_pointnext(checkpoint,'cuda')
+cloudweaverR:::pointnext_native_load();torch_set_num_threads(4);model<-cloudweaverR:::load_pointnext(checkpoint,'cuda')
 cached<-file.path(parent,paste0('.pointnext-',source_hash,'.las'))
 # Prepare the same decompressed source for both model timings; report this separately.
 decompression<-0
 if(!file.exists(cached)){start<-proc.time()[['elapsed']];tmp<-paste0(cached,'.tmp.las');rlas::read_and_write.las(tile$path,tmp,filter='-keep_every_nth 1');stopifnot(file.rename(tmp,cached));decompression<-proc.time()[['elapsed']]-start}
-block<-readRDS(prepared$datasets$validation$blocks[[1]]);invisible(predict_pointnext(model,block$xyz,block$features));rm(block);gc();cuda_synchronize()
+block<-readRDS(prepared$datasets$validation$blocks[[1]]);invisible(cloudweaverR:::predict_pointnext(model,block$xyz,block$features));rm(block);gc();cuda_synchronize()
 resumed<-file.exists(file.path(output,'config.rds'));start<-.Call('pn_clock',PACKAGE='cloudweaverR')
-report<-predict_pointnext_las(model,tile$path,output,tile_size=16,halo=3,point_budget=4096,overlap=.25,read_points=32768,memory_budget_mb=256,batch_size=2,spatial_votes=1)
+report<-cloudweaverR:::predict_pointnext_las(model,tile$path,output,tile_size=16,halo=3,point_budget=4096,overlap=.25,read_points=32768,memory_budget_mb=256,batch_size=2,spatial_votes=1)
 cuda_synchronize();elapsed<-.Call('pn_clock',PACKAGE='cloudweaverR')-start
-benchmark<-list(label=label,tile=tile,source_sha256=source_hash,checkpoint=checkpoint,checkpoint_sha256=checkpoint_hash,model_config=model$config,elapsed_seconds=elapsed,points_per_second=report$points/elapsed,host=.Call('pn_memory',PACKAGE='cloudweaverR'),gpu=cuda_memory_stats(),report=report,decompression_seconds=decompression,resumed=resumed,backend=pointnext_backend_info())
+benchmark<-list(label=label,tile=tile,source_sha256=source_hash,checkpoint=checkpoint,checkpoint_sha256=checkpoint_hash,model_config=model$config,elapsed_seconds=elapsed,points_per_second=report$points/elapsed,host=.Call('pn_memory',PACKAGE='cloudweaverR'),gpu=cuda_memory_stats(),report=report,decompression_seconds=decompression,resumed=resumed,backend=cloudweaverR:::pointnext_backend_info())
 saveRDS(benchmark,benchmark_path)
-reader<-pointnext_las_reader(cached,c('SemClass','PointID','hag','Anisotropy','Nx','Ny','Nz'))
+reader<-cloudweaverR:::pointnext_las_reader(cached,c('SemClass','PointID','hag','Anisotropy','Nx','Ny','Nz'))
 con<-file(report$output,'rt');readLines(con,1);cm<-matrix(0,8,8);count<-0;hag_range<-c(Inf,-Inf)
 repeat {
  lines<-readLines(con,32768);if(!length(lines))break

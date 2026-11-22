@@ -34,7 +34,7 @@ run(c('CMD','INSTALL','--build','--preclean',paste0('--library=',temporary_libra
 saveRDS(manifest,file.path(output,'runtime-manifest.rds'));writeLines(capture.output(str(manifest)),file.path(output,'runtime-manifest.txt'));file.copy(file.path(root,'docs','transfer.md'),file.path(output,'README.md'),overwrite=TRUE)
 if(!is.null(checkpoint)) {
  .libPaths(c(temporary_library,.libPaths()))
- cloudweaverR::cloudweaver_bundle_model(checkpoint,file.path(output,'model'))
+ cloudweaverR:::cloudweaver_bundle_model(checkpoint,file.path(output,'model'))
 }
 setwd(oldwd)
 cat('Transfer files written to ',output,'\n',sep='')

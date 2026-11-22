@@ -6,8 +6,7 @@ library(lidR)
 model <- cloudweaver_load_model("model/best.pt", device="cuda")
 las <- readLAS("site.laz")
 segmented <- cloudweaver_segment(las, model, work_dir="site-work",
-                              spatial_votes=3, threads=8)
-writeLAS(segmented, "site_segmented.laz")
+                              spatial_votes=3, threads=8, output="site_segmented.laz")
 
 # Restart inference with identical model/input/settings and the same work_dir.
 # The original las remains unchanged. Output class codes follow model$config$classes.

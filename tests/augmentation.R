@@ -1,5 +1,5 @@
 library(cloudweaverR)
-augment<-getFromNamespace('.augment_geometric','cloudweaverR');schema<-pointnext_dales_schema()
+augment<-getFromNamespace('.augment_geometric','cloudweaverR');schema<-cloudweaverR:::pointnext_dales_schema()
 xyz<-rbind(c(1,0,2),c(0,1,3));f<-cbind(xyz,c(10,20),c(.3,.7),rbind(c(1,0,0),c(0,0,1)))
 original<-f;a<-augment(xyz,f,schema,pi/2,2)
 stopifnot(max(abs(a$xyz-rbind(c(0,2,4),c(-2,0,6))))<1e-12,max(abs(a$features[1,6:8]-c(0,1,0)))<1e-12,all(a$features[,4]==c(20,40)),identical(a$features[,5],f[,5]),identical(f,original))

@@ -1,0 +1,86 @@
+{
+  "reference_b2": {
+    "elapsed_seconds": 114.87,
+    "agreement": {
+      "points": 834565,
+      "changed_labels": 0,
+      "label_agreement": 1,
+      "max_confidence_delta": 0,
+      "mean_confidence_delta": 0,
+      "max_vote_probability_delta": 0,
+      "max_changed_label_margin": 0
+    }
+  },
+  "batched_b2": {
+    "metrics": {
+      "crops": 1980,
+      "batches": 1191,
+      "tiles": 512,
+      "prepare_seconds": 9.285591100062,
+      "pack_seconds": 1.111063700051,
+      "submit_seconds": 79.616818500017,
+      "collect_seconds": 2.170031199994,
+      "write_seconds": 7.041877200008,
+      "max_batch": 2,
+      "singleton_batches": 402,
+      "elapsed_seconds": 99.821446100001,
+      "mean_batch": 1.662468513854,
+      "cache": {
+        "hits": 5582,
+        "misses": 1263,
+        "disk_bytes_read": 296126944,
+        "oversized_or_disabled_reads": 0,
+        "limit_bytes": 106168320,
+        "peak_bytes": 106167856
+      },
+      "pipeline": true,
+      "reference_batch_size": 2
+    },
+    "agreement": {
+      "points": 834565,
+      "changed_labels": 0,
+      "label_agreement": 1,
+      "max_confidence_delta": 0,
+      "mean_confidence_delta": 0,
+      "max_vote_probability_delta": 0,
+      "max_changed_label_margin": 0
+    },
+    "strict_agreement_gate": true
+  },
+  "batched_b8": {
+    "metrics": {
+      "crops": 1980,
+      "batches": 600,
+      "tiles": 512,
+      "prepare_seconds": 10.079303299979,
+      "pack_seconds": 1.226800299955,
+      "submit_seconds": 39.461314100006,
+      "collect_seconds": 1.572824999976,
+      "write_seconds": 7.801547800009,
+      "max_batch": 8,
+      "singleton_batches": 402,
+      "elapsed_seconds": 60.710540400001,
+      "mean_batch": 3.3,
+      "cache": {
+        "hits": 5555,
+        "misses": 1290,
+        "disk_bytes_read": 301407552,
+        "oversized_or_disabled_reads": 0,
+        "limit_bytes": 60555264,
+        "peak_bytes": 60555224
+      },
+      "pipeline": true,
+      "reference_batch_size": 2
+    },
+    "agreement": {
+      "points": 834565,
+      "changed_labels": 1,
+      "label_agreement": 0.999998801771,
+      "max_confidence_delta": 0.0001374085744222,
+      "mean_confidence_delta": 9.970917040685e-08,
+      "max_vote_probability_delta": 0.0004659593105316,
+      "max_changed_label_margin": 4.091610511125e-06
+    },
+    "strict_agreement_gate": false
+  }
+}

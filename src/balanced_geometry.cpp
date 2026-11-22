@@ -23,6 +23,10 @@ extern "C" SEXP pn_balanced_geometry(SEXP points,SEXP queries,SEXP sides,SEXP ce
  if(x.ncol()!=3||q.ncol()!=3||n<1||m<1||side.size()!=3||origin.size()!=3||threads<1||!std::isfinite(cell)||cell<=0)Rcpp::stop("Invalid balanced geometry coordinates, cell size or threads");
  double half[3],radius=0;for(int c=0;c<3;++c){if(!std::isfinite(side[c])||side[c]<=0||cell>side[c]||!std::isfinite(origin[c]))Rcpp::stop("Positive neighborhood sides must be at least cell_size; origin must be finite");half[c]=side[c]/2;radius+=half[c]*half[c];}
  if(!std::isfinite(radius))Rcpp::stop("Neighborhood dimensions exceed finite distance range");
+ // Treat sub-10-nanometer boundary roundoff consistently for local and projected
+ // meter coordinates. Include the same tolerance in the KD radius and cube.
+ constexpr double boundary_tolerance=1e-8;
+ radius=0;for(int c=0;c<3;++c)radius+=(half[c]+boundary_tolerance)*(half[c]+boundary_tolerance);
  radius=std::nextafter(radius,std::numeric_limits<double>::infinity());
  for(double v:x) {
   if(!std::isfinite(v)) Rcpp::stop("Nonfinite geometry coordinates");
@@ -32,7 +36,7 @@ extern "C" SEXP pn_balanced_geometry(SEXP points,SEXP queries,SEXP sides,SEXP ce
  }
  std::vector<int> cells(n);size_t nc=0;
  {std::unordered_map<balanced::Key,int,balanced::Hash> table;
- for(int i=0;i<n;++i){if(i%65536==0)Rcpp::checkUserInterrupt();balanced::Key k;for(int c=0;c<3;++c){double v=(x(i,c)-origin[c])/cell;if(!std::isfinite(v)||std::abs(v)>9e15)Rcpp::stop("Geometry grid exceeds exact coordinate range");k.p[c]=static_cast<long long>(std::floor(v));}auto p=table.emplace(k,static_cast<int>(table.size()));cells[i]=p.first->second;}nc=table.size();}
+ for(int i=0;i<n;++i){if(i%65536==0)Rcpp::checkUserInterrupt();balanced::Key k;for(int c=0;c<3;++c){double v=(x(i,c)-origin[c])/cell;if(!std::isfinite(v)||std::abs(v)>9e15)Rcpp::stop("Geometry grid exceeds exact coordinate range");k.p[c]=static_cast<long long>(std::floor(v+boundary_tolerance/cell));}auto p=table.emplace(k,static_cast<int>(table.size()));cells[i]=p.first->second;}nc=table.size();}
  balanced::Cloud cloud{x};balanced::Tree tree(3,cloud,nanoflann::KDTreeSingleIndexAdaptorParams(16));tree.buildIndex();
  std::vector<balanced::Buffer> buffers;buffers.reserve(threads);for(int t=0;t<threads;++t)buffers.emplace_back(nc);
  Rcpp::NumericMatrix result(m,11);double* out=REAL(result);
@@ -46,7 +50,7 @@ extern "C" SEXP pn_balanced_geometry(SEXP points,SEXP queries,SEXP sides,SEXP ce
    #endif
    auto& b=buffers[thread];b.found.clear();b.inside.clear();b.touched.clear();double query[3]={q(i,0),q(i,1),q(i,2)};
    tree.radiusSearch(query,radius,b.found,nanoflann::SearchParameters(0,false));
-   for(const auto& candidate:b.found){size_t j=candidate.first;if(std::abs(x(j,0)-query[0])>half[0]||std::abs(x(j,1)-query[1])>half[1]||std::abs(x(j,2)-query[2])>half[2])continue;int id=cells[j];if(b.count[id]++==0)b.touched.push_back(id);b.inside.push_back(j);}
+   for(const auto& candidate:b.found){size_t j=candidate.first;if(std::abs(x(j,0)-query[0])>half[0]+boundary_tolerance||std::abs(x(j,1)-query[1])>half[1]+boundary_tolerance||std::abs(x(j,2)-query[2])>half[2]+boundary_tolerance)continue;int id=cells[j];if(b.count[id]++==0)b.touched.push_back(id);b.inside.push_back(j);}
    out[i+7*m]=b.inside.size();out[i+8*m]=b.touched.size();
    if(b.inside.size()>=3&&b.touched.size()>=3) {
     Eigen::Vector3d mean=Eigen::Vector3d::Zero();Eigen::Matrix3d second=Eigen::Matrix3d::Zero();

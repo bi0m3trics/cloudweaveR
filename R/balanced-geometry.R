@@ -14,3 +14,10 @@ pointnext_shape_schema <- function(neighborhood=1,cell_size=.2,origin=c(0,0,0)) 
  schema$geometry<-list(method='balanced_cube',version=1L,neighborhood=as.double(neighborhood),cell_size=cell_size,origin=as.double(origin),weighting='inverse_cell_count_within_query',minimum_cells=3L,invalid='zero features/normals with auxiliary validity flags',normal_orientation='positive Z; canonical horizontal sign')
  schema
 }
+
+# Numerical implementation identity is separate from the trained feature schema.
+# Changing boundary handling must invalidate cached raw-LAS geometry.
+.cloudweaver_geometry_runtime <- function(schema) {
+ if(identical(schema$geometry$method,'balanced_cube'))
+  list(version=2L,boundary_tolerance_m=1e-8) else NULL
+}

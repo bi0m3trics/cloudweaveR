@@ -27,7 +27,7 @@ dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 suppressPackageStartupMessages(library(cloudweaverR))
 suppressPackageStartupMessages(library(torch))
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 torch_set_num_threads(4L)
 
 seed <- if (family == "forest") 43L else 2026L
@@ -254,8 +254,8 @@ initial_path <- file.path(output_dir, "initial.pt")
 if (!file.exists(initial_path)) {
   set.seed(seed)
   torch_manual_seed(seed)
-  initial_model <- cloudweaver_build_model(spec, device = "cuda")
-  save_pointnext(initial_model, initial_path)
+  initial_model <- cloudweaverR:::cloudweaver_build_model(spec, device = "cuda")
+  cloudweaverR:::save_pointnext(initial_model, initial_path)
   rm(initial_model)
   gc()
 }
@@ -404,7 +404,7 @@ for (arm_index in seq_len(nrow(arms))) {
   }
   arm_training <- if (arm$rare) rare_training else training
   weights <- if (arm$rare) effective_weights else original_weights
-  model <- load_pointnext(initial_path, device = "cuda")
+  model <- cloudweaverR:::load_pointnext(initial_path, device = "cuda")
   if (arm$density) {
     model$config$density_augmentation <- list(
       kind = "random_retention", keep = density_keep
@@ -420,7 +420,7 @@ for (arm_index in seq_len(nrow(arms))) {
   }
   message("ARM ", arm$id, ": completed ", completed, "/", screen_epochs)
   if (completed < screen_epochs) {
-    train_pointnext(
+    cloudweaverR:::train_pointnext(
       model,
       arm_training,
       validation,
@@ -459,7 +459,7 @@ for (arm_index in seq_len(nrow(arms))) {
   best_state <- torch_load(best_path, device = "cpu")
   best_epoch <- best_state$epoch
   rm(best_state)
-  best_model <- load_pointnext(best_path, device = "cuda")
+  best_model <- cloudweaverR:::load_pointnext(best_path, device = "cuda")
   train_metrics <- evaluate_pointnext(best_model, training_audit, batch_size = 1L)
   validation_metrics <- evaluate_pointnext(best_model, validation, batch_size = 8L)
   saveRDS(train_metrics, file.path(

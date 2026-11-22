@@ -1,7 +1,7 @@
 Package: cloudweaverR
 Type: Package
 Title: Native PointNeXt Segmentation for TLS, MLS, and ALS Point Clouds
-Version: 0.3.1
+Version: 0.3.3
 Authors@R: person('Andrew', 'S\u00e1nchez Meador', role=c('aut','cre'), email='andrew.sanchezmeador@nau.edu')
 Author: Andrew Sanchez Meador [aut, cre]
 Maintainer: Andrew Sanchez Meador <andrew.sanchezmeador@nau.edu>
@@ -12,14 +12,14 @@ Description: Python-free PointNeXt-S semantic segmentation, training, transfer
     transactional outputs, and transferable native R 'torch' checkpoints backed
     by C++ and CUDA point-cloud operations. Integrates native Arbor tree
     instances and quantitative structure models for TLS/MLS inventories.
-    Registration remains experimental.
+    Includes optional pairwise geometric and forest semantic scan registration.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: torch, Rcpp, digest, jsonlite, stats, utils, methods, parallel
 LinkingTo: Rcpp, torch, RcppEigen
 Suggests: testthat, lidR (>= 4.3.0), rlas, RCSF, geometry, data.table, terra, sf, ps,
-    processx, arbor
+    processx, arbor, rgl
 SystemRequirements: C++17; MSVC and CUDA for optional native backend
 URL: https://github.com/bi0m3trics/cloudweaveR
 BugReports: https://github.com/bi0m3trics/cloudweaveR/issues

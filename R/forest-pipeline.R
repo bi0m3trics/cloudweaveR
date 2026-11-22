@@ -447,7 +447,6 @@ cloudweaver_prepare_forest <- function(
 #'   at least 0.1 percent minority points.
 #' @param seed Reproducibility seed.
 #' @return Prepared dynamic train and validation datasets plus class weights.
-#' @export
 cloudweaver_prepare_forest_dynamic <- function(
     cache_dir, validation_fraction = 0.20, point_budget = 16384L,
     train_crops_per_epoch = 512L, validation_crops_per_cell = 8L,

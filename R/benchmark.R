@@ -10,7 +10,6 @@
 #' @param blocks Number of dataset blocks to process.
 #' @param warmup Warm-up blocks excluded from timing.
 #' @return One-row timing/memory result and classification metrics.
-#' @export
 cloudweaver_benchmark_checkpoint <- function(
     checkpoint,
     dataset,

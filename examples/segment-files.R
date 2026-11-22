@@ -1,4 +1,4 @@
-# cloudweaverR 0.3.1: edit these paths and Source in RStudio, or use Rscript.
+# cloudweaverR 0.3.3: edit these paths and Source in RStudio, or use Rscript.
 mls_tls_laz <- NULL # e.g. "D:/lidar/forest.laz"
 als_laz <- NULL     # e.g. "D:/lidar/airborne.laz"
 output_directory <- "segmentations"
@@ -6,7 +6,7 @@ output_directory <- "segmentations"
 segment_laz_files <- function(
     mls_tls = NULL, als = NULL, output_dir = "segmentations",
     installation_dir = Sys.getenv("CLOUDWEAVER_HOME", file.path(
-      Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.1")),
+      Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.3")),
     models_dir = file.path(installation_dir, "models"), device = "cuda",
     threads = 8L, forest_batch_size = 8L, als_batch_size = 2L,
     max_points = 120000000, als_intensity_encoding = "uint16") {
@@ -36,8 +36,7 @@ segment_laz_files <- function(
   }
   for (p in c("cloudweaverR", "torch", "lidR", "digest", "jsonlite"))
     if (!requireNamespace(p, quietly=TRUE)) stop("Run Cloudweaver-Setup.exe install first; missing ",p)
-  if (utils::packageVersion("cloudweaverR") < "0.3.1") stop("Install cloudweaverR 0.3.1 or newer.")
-  cloudweaverR::pointnext_native_load()
+  if (utils::packageVersion("cloudweaverR") < "0.3.3") stop("Install cloudweaverR 0.3.3 or newer.")
   if (startsWith(device,"cuda") && !torch::cuda_is_available())
     stop("CUDA is unavailable. Run the installer GPU check or explicitly select device='cpu'.")
   inputs <- lapply(inputs, normalizePath, winslash="/", mustWork=TRUE)
@@ -59,14 +58,14 @@ segment_laz_files <- function(
     started <- proc.time()[["elapsed"]]
     model <- cloudweaverR::cloudweaver_load_model(job$checkpoint,device=device)
     if (!identical(model$config$family,job$family)) stop("Wrong model family in ",job$checkpoint)
-    if (job$family=="wui_als") {
+    if (job$family=="wui_als" && !is.null(model$config$feature_schema$intensity)) {
       # Declare the sensor encoding explicitly; do not rescale the original LAS Intensity field.
       model$config$feature_schema$intensity <- cloudweaverR::cloudweaver_intensity_contract(als_intensity_encoding)
     }
     loaded <- proc.time()[["elapsed"]]
     dir.create(job$folder,recursive=TRUE,showWarnings=FALSE)
     message("Segmenting ",job$family,": ",job$input)
-    result <- cloudweaverR::cloudweaver_predict_file(
+    result <- cloudweaverR::segment_lidar(
       job$input,model,output=job$output,work_dir=job$work,
       threads=as.integer(threads),max_points=max_points,
       batch_size=as.integer(if(job$family=="forest_tls_mls")forest_batch_size else als_batch_size))

@@ -6,7 +6,7 @@ if (is.loaded("pn_metric_geometry")) {
     y = seq(-0.08, 0.08, length.out = 5L),
     z = 0
   ))
-  features <- cloudweaver_forest_geometry(
+  features <- cloudweaverR:::cloudweaver_forest_geometry(
     grid, radius = 0.12, min_neighbors = 5L, max_neighbors = 128L,
     threads = 1L
   )
@@ -24,14 +24,14 @@ if (is.loaded("pn_metric_geometry")) {
     all(features[, "NeighborCount"] <= 128)
   )
 
-  capped <- cloudweaver_forest_geometry(
+  capped <- cloudweaverR:::cloudweaver_forest_geometry(
     grid, radius = 1, min_neighbors = 3L, max_neighbors = 8L, threads = 1L
   )
   stopifnot(all(capped[, "NeighborCount"] == 8L))
 }
 
-forest7 <- cloudweaver_forest_schema(preset = "eigen7")
-forest12 <- cloudweaver_forest_schema(preset = "eigen12")
+forest7 <- cloudweaverR:::cloudweaver_forest_schema(preset = "eigen7")
+forest12 <- cloudweaverR:::cloudweaver_forest_schema(preset = "eigen12")
 stopifnot(
   length(forest7$names) == 7L,
   length(forest12$names) == 12L,

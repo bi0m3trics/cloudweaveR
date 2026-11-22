@@ -14,7 +14,7 @@ dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 suppressPackageStartupMessages(library(cloudweaverR))
 suppressPackageStartupMessages(library(torch))
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 torch_set_num_threads(4L)
 
 seed <- 43L
@@ -52,7 +52,7 @@ for (preset in feature_presets) {
   if (file.exists(prepared_path)) {
     prepared <- readRDS(prepared_path)
   } else {
-    prepared <- cloudweaver_prepare_forest_cv(
+    prepared <- cloudweaverR:::cloudweaver_prepare_forest_cv(
       cache_dir, prepared_dir, feature_preset = preset, folds = fold_count,
       point_budget = 16384L, crops_per_cell = 8L,
       rare_crops_per_cell = 4L, context_radius = 8, core_radius = 2,
@@ -76,8 +76,8 @@ for (preset in feature_presets) {
     if (!file.exists(initial_path)) {
       set.seed(seed + fold_index)
       torch_manual_seed(seed + fold_index)
-      initial <- cloudweaver_build_model(spec, device = "cuda")
-      save_pointnext(initial, initial_path)
+      initial <- cloudweaverR:::cloudweaver_build_model(spec, device = "cuda")
+      cloudweaverR:::save_pointnext(initial, initial_path)
       rm(initial)
       gc()
     }
@@ -99,8 +99,8 @@ for (preset in feature_presets) {
       message(preset, "/", sampler, "/fold", fold_index,
               ": ", completed, "/", screen_epochs)
       if (completed < screen_epochs) {
-        model <- load_pointnext(initial_path, device = "cuda")
-        train_pointnext(
+        model <- cloudweaverR:::load_pointnext(initial_path, device = "cuda")
+        cloudweaverR:::train_pointnext(
           model, training, fold$validation,
           epochs = schedule_horizon, lr = spec$training$learning_rate,
           min_lr = spec$training$minimum_learning_rate,
@@ -127,7 +127,7 @@ for (preset in feature_presets) {
       state <- torch_load(best_path, device = "cpu")
       best_epoch <- as.integer(state$epoch)
       rm(state)
-      model <- load_pointnext(best_path, device = "cuda")
+      model <- cloudweaverR:::load_pointnext(best_path, device = "cuda")
       metrics <- evaluate_pointnext(
         model, fold$validation, batch_size = spec$training$batch_size
       )

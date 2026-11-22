@@ -57,9 +57,8 @@ cloudweaver_model_families <- function() {
 #' @param intensity Explicit input encoding and calibration from
 #'   [cloudweaver_intensity_contract()]. No range is inferred from a tile.
 #' @return A checkpoint-ready DALES feature schema.
-#' @export
 cloudweaver_wui_schema <- function(
-    preset = c("eigen13", "intensity9"),
+    preset = c("eigen13", "intensity9", "geometry12"),
     neighborhood = 1,
     cell_size = 0.2,
     origin = c(0, 0, 0),
@@ -98,6 +97,11 @@ cloudweaver_wui_schema <- function(
     intensity = intensity,
     feature_preset = preset
   )
+  if (identical(preset, "geometry12")) {
+    keep <- schema$names != "IntensityNormalized"
+    for (field in c("names", "center", "scale", "units")) schema[[field]] <- schema[[field]][keep]
+    schema$intensity <- NULL
+  }
   structure(schema, class = c("cloudweaver_feature_schema", "list"))
 }
 
@@ -109,7 +113,6 @@ cloudweaver_wui_schema <- function(
 #' @param preset `"eigen7"` reproduces the frozen ScanSect predictors;
 #'   `"eigen12"` adds planarity, sphericity, and oriented normals.
 #' @return A schema list suitable for a native PointNeXt-S checkpoint.
-#' @export
 cloudweaver_forest_schema <- function(
     radius = 0.10,
     min_neighbors = 8L,
@@ -243,7 +246,7 @@ cloudweaver_model_spec <- function(
     model <- list(radius = 0.10, radius_scaling = 2, neighbors = 32L)
   } else {
     if (is.null(feature_preset)) feature_preset <- "eigen13"
-    feature_preset <- match.arg(feature_preset, c("eigen13", "intensity9"))
+    feature_preset <- match.arg(feature_preset, c("eigen13", "intensity9", "geometry12"))
     classes <- stats::setNames(
       1:8,
       c(
@@ -313,7 +316,6 @@ cloudweaver_model_spec <- function(
 #' @param spec A value returned by [cloudweaver_model_spec()].
 #' @param device Torch device, normally `"cuda"`.
 #' @return An untrained native R torch PointNeXt-S module.
-#' @export
 cloudweaver_build_model <- function(spec, device = "cuda") {
   if (!inherits(spec, "cloudweaver_model_spec")) {
     stop("spec must be returned by cloudweaver_model_spec().", call. = FALSE)

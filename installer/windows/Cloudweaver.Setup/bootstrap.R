@@ -28,7 +28,7 @@ install.packages(package_path,repos=NULL,type='win.binary',lib=library_dir,depen
 for(p in names(manifest$dependencies))
  if(utils::packageVersion(p,lib.loc=library_dir)!=package_version(manifest$dependencies[[p]]))stop('Dependency version mismatch: ',p)
 suppressPackageStartupMessages(library(cloudweaverR,lib.loc=library_dir))
-pointnext_native_load();proof<-pointnext_gpu_check()
+cloudweaverR:::pointnext_native_load();proof<-cloudweaverR:::pointnext_gpu_check()
 stopifnot(isTRUE(proof$proof$forward),isTRUE(proof$proof$gradient),
           isTRUE(proof$point_operations),isTRUE(proof$convolution_backward))
 for(family in names(manifest$models)){

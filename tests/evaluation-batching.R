@@ -1,8 +1,8 @@
 library(cloudweaverR)
 library(torch)
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 spec <- cloudweaver_model_spec("forest_tls_mls", epochs = 1L, seed = 7L)
-model <- cloudweaver_build_model(spec, "cpu")
+model <- cloudweaverR:::cloudweaver_build_model(spec, "cpu")
 set.seed(7)
 blocks <- lapply(seq_len(4L), function(index) {
   xyz <- matrix(rnorm(256L * 3L), 256L, 3L)

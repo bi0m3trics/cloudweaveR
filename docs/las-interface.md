@@ -1,8 +1,8 @@
 # Standard LAS interface and model contract
 
-`cloudweaver_segment(las, model)` takes a `lidR::LAS` read from `.las` or `.laz` and returns a LAS with `pred_label`, `pred_conf`, and `hag`. Forest output also contains `foliage_prob`. Public exports use these names only; legacy `pred_confidence` is accepted on compatible inputs but is not exported. `cloudweaver_predict_file()` wraps reading, segmentation and output writing. A model is loaded once with `cloudweaver_load_model()` and reused.
+`cloudweaver_segment(las, model)` takes a `lidR::LAS` read from `.las` or `.laz` and returns a LAS with `pred_label`, `pred_conf`, and `hag`. Forest output also contains `foliage_prob`. Public exports use these names only; legacy `pred_confidence` is accepted on compatible inputs but is not exported. `segment_lidar()` wraps reading, segmentation and output writing. A model is loaded once with `cloudweaver_load_model()` and reused.
 
-For release 0.3.1, use `segment-files.R` and the models described in [the deployment guide](transfer.md). The forest ScanSect route uses its saved native IVF, CSF/TIN HAG, 4 cm sampling, exact KNN crops and mean voting; it retains `hag` and `foliage_prob`. IVF can remove points, and its output Classification contains the native ground classification. The generic ALS route described below preserves the original Classification. Neither route writes semantic codes into Classification.
+For release 0.3.2, use `segment-files.R` and the models described in [the deployment guide](transfer.md). The forest ScanSect route uses its saved native IVF, CSF/TIN HAG, 4 cm sampling, exact KNN crops and mean voting; it retains `hag` and `foliage_prob`. IVF can remove points, and its output Classification contains the native ground classification. The generic ALS route described below preserves the original Classification. Neither route writes semantic codes into Classification.
 
 ## Standard Point Data Record Format 0
 

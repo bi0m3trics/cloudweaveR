@@ -15,7 +15,7 @@ dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 suppressPackageStartupMessages(library(cloudweaverR))
 suppressPackageStartupMessages(library(torch))
-pointnext_native_load()
+cloudweaverR:::pointnext_native_load()
 torch_set_num_threads(4L)
 
 seed <- if (family == "forest") 43L else 2026L
@@ -59,13 +59,13 @@ initial_path <- file.path(output_dir, "initial.pt")
 if (!file.exists(initial_path)) {
   set.seed(seed)
   torch_manual_seed(seed)
-  model <- cloudweaver_build_model(spec, device = "cuda")
+  model <- cloudweaverR:::cloudweaver_build_model(spec, device = "cuda")
   if (family == "dales") {
     model$config$density_augmentation <- list(
       kind = "random_retention", keep = c(.5, 1)
     )
   }
-  save_pointnext(model, initial_path)
+  cloudweaverR:::save_pointnext(model, initial_path)
   rm(model)
   gc()
 }
@@ -81,8 +81,8 @@ completed <- if (file.exists(latest_path)) {
 message(family, " production: ", completed, "/", target_epoch,
         " (scheduler horizon ", horizon, ")")
 if (completed < target_epoch) {
-  model <- load_pointnext(initial_path, device = "cuda")
-  train_pointnext(
+  model <- cloudweaverR:::load_pointnext(initial_path, device = "cuda")
+  cloudweaverR:::train_pointnext(
     model, training, validation, epochs = horizon,
     lr = spec$training$learning_rate,
     min_lr = spec$training$minimum_learning_rate,

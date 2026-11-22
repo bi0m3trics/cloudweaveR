@@ -112,7 +112,23 @@ extern "C" SEXP pn_forest_knn_query(SEXP index_,SEXP center_,SEXP k_){BEGIN_RCPP
  for(size_t i=0;i<found;i++)out[i]=(int)ids[i]+1;return out;
 END_RCPP}
 extern "C" SEXP pn_forest_knn_query_xyz(SEXP index_,SEXP query_,SEXP k_){BEGIN_RCPP
- XPtr<forest_knn::Index> index(index_);NumericVector point(query_);int k=as<int>(k_);
+ XPtr<forest_knn::Index> index(index_);
+ int k=as<int>(k_);
+ if(Rf_isMatrix(query_)) {
+  NumericMatrix queries(query_);
+  if(queries.ncol()!=3 || k!=1) stop("Matrix kNN queries require XYZ and k=1");
+  IntegerVector nearest(queries.nrow());
+  for(int i=0;i<queries.nrow();++i) {
+   if(i%65536==0) checkUserInterrupt();
+   double point[3]={queries(i,0),queries(i,1),queries(i,2)};
+   for(double value:point) if(!std::isfinite(value)) stop("Nonfinite kNN query");
+   size_t id; double distance;
+   if(!cloudweaver::exact_knn(index->tree,point,1,&id,&distance)) stop("No representative found");
+   nearest[i]=static_cast<int>(id)+1;
+  }
+  return nearest;
+ }
+ NumericVector point(query_);
  if(point.size()!=3||k<1)stop("forest kNN query requires a finite xyz point and positive point budget");
  double query[3]={point[0],point[1],point[2]};for(double value:query)if(!std::isfinite(value))stop("forest kNN query received nonfinite coordinates");
  k=std::min<int>(k,index->cloud.n);std::vector<size_t> ids(k);std::vector<double> distances(k);

@@ -23,19 +23,19 @@ and Torch/LibTorch. See [runtime details](../installer/windows/README.md).
 1. Sign in to GitHub with an account that has access to
    [bi0m3trics/cloudweaveR](https://github.com/bi0m3trics/cloudweaveR).
 2. Open [Releases](https://github.com/bi0m3trics/cloudweaveR/releases) and select
-   version **v0.3.1**. If it is not listed, the maintainer has not published the
+   version **v0.3.3**. If it is not listed, the maintainer has not published the
    prepared release yet; GitHub's automatic source ZIP is not the installer.
 3. Download these four assets into the same folder:
-   - `cloudweaverR-0.3.1-Windows-Setup.zip.part001`
-   - `cloudweaverR-0.3.1-Windows-Setup.zip.part002`
+   - `cloudweaverR-0.3.3-Windows-Setup.zip.part001`
+   - `cloudweaverR-0.3.3-Windows-Setup.zip.part002`
    - `release-parts.json`
    - `Join-Release.ps1`
 4. In PowerShell in that folder, run:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Join-Release.ps1
-Expand-Archive -LiteralPath .\cloudweaverR-0.3.1-Windows-Setup.zip -DestinationPath .\cloudweaverR-0.3.1-Windows
-Set-Location .\cloudweaverR-0.3.1-Windows
+Expand-Archive -LiteralPath .\cloudweaverR-0.3.3-Windows-Setup.zip -DestinationPath .\cloudweaverR-0.3.3-Windows
+Set-Location .\cloudweaverR-0.3.3-Windows
 .\Cloudweaver-Setup.exe diagnose
 .\Cloudweaver-Setup.exe install
 ```
@@ -47,7 +47,7 @@ If R is not found, append
 `--rscript "C:/Program Files/R/R-4.6.0/bin/Rscript.exe"` to the installer command.
 
 Installation is normally per-user without administrator privileges. It writes a
-private library under `%LOCALAPPDATA%/cloudweaverR/0.3.1`, checks payload hashes,
+private library under `%LOCALAPPDATA%/cloudweaverR/0.3.3`, checks payload hashes,
 loads both models, and runs real GPU checks. Logs are under
 `%LOCALAPPDATA%/cloudweaverR/logs`. Do not replace bundled runtime DLLs manually.
 
@@ -60,13 +60,11 @@ From the extracted deployment folder:
 ```
 
 Either input may be omitted. Use MLS for TLS scans too. Coordinates must be in
-meters. ALS intensity defaults to the declared uint16 encoding; use
-`--als-intensity=uint8` only for genuinely uint8 input. Reduce GPU batches with
-`--forest-batch=2 --als-batch=1` if needed. In RStudio, edit the paths in
+meters. The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Source intensity is preserved. In RStudio, edit the paths in
 `segment-files.R` and source it in a fresh R session.
 
 Forest output fields are `pred_label`, `pred_conf`, `hag`, and `foliage_prob`.
-WUI ALS output has `pred_label`, `pred_conf`, and `hag`. Standard LAS attributes
+WUI ALS adds `pred_label` and `pred_conf`. Standard LAS attributes
 remain. Labels are model class codes, not ASPRS Classification codes.
 
 ## Tree inventory in RStudio
@@ -74,7 +72,7 @@ remain. Labels are model class codes, not ASPRS Classification codes.
 Start a fresh R session, then use the extracted bundle's wrapper:
 
 ```r
-source("D:/downloads/cloudweaverR-0.3.1-Windows/inventory-file.R")
+source("D:/downloads/cloudweaverR-0.3.3-Windows/inventory-file.R")
 p <- cloudweaverR::cloudweaver_arbor_parameters()
 p$qsm$ransac_tolerance <- 0.01  # DBH fit tolerance cap in meters
 p$qsm$min_measurable_radius <- 0.005

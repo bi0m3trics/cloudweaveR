@@ -58,7 +58,7 @@ staging, cross-volume destination-side validation, and protected publication.
 - Transactional LAS/LAZ plus CSV/provenance outputs.
 - Optional Arbor instances/QSM and native forest metrics.
 
-Implemented public entry points include `cloudweaver_process()`,
+Earlier development entry points included `cloudweaver_process()`,
 `cloudweaver_preprocess_forest()`, `cloudweaver_arbor_instances()`, and
 `cloudweaver_forest_metrics()`. Arbor QSM remains opt-in and is not substituted
 for learned semantics.

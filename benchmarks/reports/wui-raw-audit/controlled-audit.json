@@ -1,0 +1,83 @@
+{
+  "tile": "5080_54435_new",
+  "checkpoint_sha256": "e170300d58f54ba0b4d56ae01761382721d8428aa29aab0bf215e55e7f7cd3b7",
+  "classes": [
+    {
+      "code": 0,
+      "name": "unknown"
+    },
+    {
+      "code": 1,
+      "name": "ground"
+    },
+    {
+      "code": 2,
+      "name": "vegetation"
+    },
+    {
+      "code": 3,
+      "name": "cars"
+    },
+    {
+      "code": 4,
+      "name": "trucks"
+    },
+    {
+      "code": 5,
+      "name": "power_lines"
+    },
+    {
+      "code": 6,
+      "name": "fences"
+    },
+    {
+      "code": 7,
+      "name": "poles"
+    },
+    {
+      "code": 8,
+      "name": "buildings"
+    }
+  ],
+  "predictors": ["X", "Y", "Z", "hag", "Linearity", "Planarity", "Sphericity", "Anisotropy", "Verticality", "Nx", "Ny", "Nz"],
+  "held_out": true,
+  "points": 11153745,
+  "validation_crops": 64,
+  "cached_crop_feature_max_difference": 0,
+  "saved_crop_metrics": {
+    "points": 98944,
+    "accuracy": 0.9434629689521,
+    "macro_IoU": 0.6659475634469,
+    "IoU": [0.9793135176878, 0.8020752579164, 0.4778368794326, 0.001274968125797, 0.7532338308458, 0.6454696591854, 0.7316513761468, 0.9367250182349],
+    "confusion": [
+      [59602, 93, 4, 0, 0, 6, 0, 5],
+      [988, 13450, 233, 542, 0, 415, 2, 74],
+      [8, 311, 1617, 387, 0, 43, 0, 14],
+      [3, 235, 756, 3, 0, 30, 0, 1],
+      [0, 0, 0, 0, 757, 0, 90, 0],
+      [126, 83, 3, 0, 1, 1553, 19, 4],
+      [0, 28, 0, 0, 140, 7, 957, 20],
+      [26, 315, 8, 396, 17, 116, 45, 15411]
+    ]
+  },
+  "fresh_features_same_crop_metrics": {
+    "points": 98944,
+    "accuracy": 0.9434629689521,
+    "macro_IoU": 0.6659475634469,
+    "IoU": [0.9793135176878, 0.8020752579164, 0.4778368794326, 0.001274968125797, 0.7532338308458, 0.6454696591854, 0.7316513761468, 0.9367250182349],
+    "confusion": [
+      [59602, 93, 4, 0, 0, 6, 0, 5],
+      [988, 13450, 233, 542, 0, 415, 2, 74],
+      [8, 311, 1617, 387, 0, 43, 0, 14],
+      [3, 235, 756, 3, 0, 30, 0, 1],
+      [0, 0, 0, 0, 757, 0, 90, 0],
+      [126, 83, 3, 0, 1, 1553, 19, 4],
+      [0, 28, 0, 0, 140, 7, 957, 20],
+      [26, 315, 8, 396, 17, 116, 45, 15411]
+    ]
+  },
+  "same_crop_label_agreement": 1,
+  "same_crop_max_probability_difference": 0,
+  "translated_crop_label_agreement": 1,
+  "translated_crop_max_probability_difference": 5.960464477539e-08
+}

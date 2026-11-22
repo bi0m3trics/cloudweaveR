@@ -8,7 +8,6 @@
 #' @param max_neighbors Remove points whose surrounding 27 voxels contain no
 #'   more than this many points, including the query point.
 #' @return A filtered LAS with an IVF summary attribute.
-#' @export
 cloudweaver_isolated_voxel_filter <- function(
     las, resolution = 0.01, max_neighbors = 1L
 ) {
@@ -91,7 +90,6 @@ cloudweaver_isolated_voxel_filter <- function(
 #'   has been staged and validated.
 #' @param threads Native/lidR worker count.
 #' @return A publication and preprocessing record.
-#' @export
 cloudweaver_preprocess_forest <- function(
     input,
     output,
@@ -135,7 +133,6 @@ cloudweaver_preprocess_forest <- function(
 #' @param las Predicted forest LAS with `pred_label`.
 #' @param params Arbor parameters.
 #' @return Arbor instance-segmented LAS with learned semantic bridge fields.
-#' @export
 cloudweaver_arbor_instances <- function(las, params = NULL) {
   .cloudweaver_require_las(las)
   if (!all(c('pred_label','hag') %in% names(las@data))) stop('Forest pred_label and hag are required.')
@@ -151,7 +148,6 @@ cloudweaver_arbor_instances <- function(las, params = NULL) {
 #' @param las Forest LAS containing `treeID`, `pred_label`, and preferably HAG.
 #' @param output_csv Optional tree-level CSV destination.
 #' @return Tree metrics and plot-level density metadata.
-#' @export
 cloudweaver_forest_metrics <- function(las, output_csv = NULL) {
   .cloudweaver_require_las(las)
   if (!all(c("treeID", "pred_label") %in% names(las@data))) stop("treeID and pred_label are required.")
@@ -197,7 +193,6 @@ cloudweaver_forest_metrics <- function(las, output_csv = NULL) {
 #' @param threads Native/lidR worker count.
 #' @param ... Prediction controls passed to [cloudweaver_segment()].
 #' @return Per-file workflow summary.
-#' @export
 cloudweaver_process <- function(
     input,
     model,

@@ -60,7 +60,6 @@ cloudweaver_intensity_contract <- function(
 #' @param values Numeric source intensity or reflectance values.
 #' @param contract A value from [cloudweaver_intensity_contract()].
 #' @return Numeric values on the closed interval zero to one.
-#' @export
 cloudweaver_standardize_intensity <- function(values, contract) {
   if (!inherits(contract, "cloudweaver_intensity_contract") ||
       !identical(contract$version, 1L) ||

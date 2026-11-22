@@ -11,7 +11,6 @@
 #' @param crop_radius XY radius in meters.
 #' @param seed Reproducible test sampling seed.
 #' @return A native `pointnext_dataset` and its manifest.
-#' @export
 cloudweaver_prepare_dales_test <- function(
     feature_dir,
     output_dir,

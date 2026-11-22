@@ -9,7 +9,7 @@ if (all(vapply(c("lidR", "data.table"), requireNamespace, logical(1L), quietly =
     Intensity = as.integer(seq_len(301))
   )
   las <- lidR::LAS(cluster, check = FALSE)
-  filtered <- cloudweaver_isolated_voxel_filter(
+  filtered <- cloudweaverR:::cloudweaver_isolated_voxel_filter(
     las, resolution = 0.01, max_neighbors = 1L
   )
   stopifnot(

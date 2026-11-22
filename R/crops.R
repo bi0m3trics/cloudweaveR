@@ -6,11 +6,11 @@
  if(!is.null(contract$context_cell_size)&&(length(contract$context_cell_size)!=1L||!is.finite(contract$context_cell_size)||contract$context_cell_size<=0))stop('Invalid context weighting cell size')
  contract
 }
-.core_context_rows <- function(core,context,point_budget,context_cell_size=NULL) {
+.core_context_rows <- function(core,context,point_budget,context_cell_size=NULL,context_probability=NULL) {
  n<-nrow(core);if(n<1||n>=point_budget)stop('invalid core target count')
  if(!nrow(context))context<-core
- probability<-NULL
- if(!is.null(context_cell_size)) {
+ probability<-context_probability
+ if(is.null(probability)&&!is.null(context_cell_size)) {
   grid<-cloudweaver_voxel_sample(context[,2:4,drop=FALSE],context_cell_size)
   probability<-1/grid$counts[grid$map]
  }

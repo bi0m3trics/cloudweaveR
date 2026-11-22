@@ -73,8 +73,10 @@ predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
 .write_records <- function(path,x) {con<-file(path,'ab');on.exit(close(con));writeBin(as.double(t(x)),con,size=8,endian='little')}
 .read_records <- function(con,rows,cols) {v<-readBin(con,'double',n=as.integer(rows*cols),size=8,endian='little');if(length(v)%%cols)stop('truncated spool');matrix(v,ncol=cols,byrow=TRUE)}
 .atomic_rds <- function(x,path){saveRDS(x,paste0(path,'.tmp'));if(!file.rename(paste0(path,'.tmp'),path))stop('manifest commit failed')}
-predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size=20,halo=2,point_budget=4096L,overlap=.25,read_points=65536L,memory_budget_mb=512,probabilities=FALSE,weighting=c('uniform','center'),batch_size=1L,crop_contract=NULL,spatial_votes=1L) {
+predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size=20,halo=2,point_budget=4096L,overlap=.25,read_points=65536L,memory_budget_mb=512,probabilities=FALSE,weighting=c('uniform','center'),batch_size=1L,crop_contract=NULL,spatial_votes=1L,spatial_engine=c("batched","reference"),reference_batch_size=2L) {
  clock<-function().Call('pn_clock',PACKAGE='cloudweaverR');started<-clock();timing<-list()
+ spatial_engine<-match.arg(spatial_engine)
+ if(length(reference_batch_size)!=1L||!is.finite(reference_batch_size)||reference_batch_size<1||reference_batch_size!=as.integer(reference_batch_size))stop('reference_batch_size must be a positive integer')
  weighting<-match.arg(weighting);k<-length(model$config$classes);f<-model$config$in_channels
  if(is.null(crop_contract))crop_contract<-model$config$crop_contract
  spatial<-!is.null(crop_contract)
@@ -91,10 +93,12 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
  # Includes R copies, halo replication and output buffers; model/tensor memory is additional.
  estimate<-8*(read_points*(f+4)*32+batch_size*point_budget*(f+k+8)*8)/1024^2
  if(spatial)estimate<-estimate+8*crop_contract$context_pool_size*(f+4)*2/1024^2
+ if(length(memory_budget_mb)!=1L||!is.finite(memory_budget_mb)||memory_budget_mb<=0)stop('memory_budget_mb must be finite and positive')
  if(estimate>memory_budget_mb)stop(sprintf('chunk working-memory estimate %.1f MiB exceeds budget; reduce read_points/point_budget',estimate))
  dir.create(output_dir,recursive=TRUE,showWarnings=FALSE)
  cfg<-list(version=1L,source_id=source_id,model=.model_signature(model),tile_size=tile_size,halo=halo,point_budget=point_budget,overlap=overlap,read_points=read_points,probabilities=probabilities,weighting=weighting,batch_size=batch_size)
  if(spatial){cfg$crop_contract<-crop_contract;cfg$spatial_votes<-spatial_votes}
+ if(spatial&&spatial_engine=='batched'){cfg$version<-2L;cfg$spatial_engine<-'batched-v2';cfg$reference_batch_size<-reference_batch_size}
  config_path<-file.path(output_dir,'config.rds')
  if(file.exists(config_path)){if(!identical(readRDS(config_path),cfg))stop('Prediction run configuration/source/model mismatch')}else{
   if(length(list.files(output_dir,all.files=FALSE)))stop('output_dir must be empty for a new run')
@@ -125,7 +129,9 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
   .atomic_rds(manifest,manifest_path)
  }else manifest<-readRDS(manifest_path)
  timing$preprocessing_seconds<-clock()-started;phase<-clock()
- for(tile in manifest$tiles) {
+ if(spatial&&spatial_engine=='batched') {
+  timing$execution<-.predict_spatial_tiles(model,manifest,output_dir,point_budget,batch_size,crop_contract,spatial_votes,max(0,memory_budget_mb-estimate),reference_batch_size=reference_batch_size)
+ }else for(tile in manifest$tiles) {
   dest<-file.path(output_dir,sub('spool_','prediction_',tile,fixed=TRUE));if(file.exists(dest))next
   tmp<-paste0(dest,'.tmp');if(file.exists(tmp))unlink(tmp)
   input<-file(file.path(output_dir,tile),'rb');previous<-NULL;queue<-list()

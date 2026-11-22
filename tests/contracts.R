@@ -39,19 +39,19 @@ stopifnot(
 
 u8 <- cloudweaver_intensity_contract("uint8")
 stopifnot(identical(
-  as.numeric(cloudweaver_standardize_intensity(c(0, 127.5, 255), u8)),
+  as.numeric(cloudweaverR:::cloudweaver_standardize_intensity(c(0, 127.5, 255), u8)),
   c(0, 0.5, 1)
 ))
 reflectance <- cloudweaver_intensity_contract(
   "reflectance", source = "Reflectance", bounds = c(-30, 10),
   out_of_range = "clip"
 )
-translated <- cloudweaver_standardize_intensity(c(-40, -30, -10, 10, 20), reflectance)
+translated <- cloudweaverR:::cloudweaver_standardize_intensity(c(-40, -30, -10, 10, 20), reflectance)
 stopifnot(
   identical(as.numeric(translated), c(0, 0, 0.5, 1, 1)),
   identical(attr(translated, "clipped"), 2L),
   inherits(
-    try(cloudweaver_standardize_intensity(256, u8), silent = TRUE),
+    try(cloudweaverR:::cloudweaver_standardize_intensity(256, u8), silent = TRUE),
     "try-error"
   )
 )
@@ -80,7 +80,7 @@ for (bad in list(0, -1, 1.5, NA, Inf)) {
 }
 
 stopifnot(inherits(
-  try(cloudweaver_forest_schema(max_neighbors = 4L), silent = TRUE),
+  try(cloudweaverR:::cloudweaver_forest_schema(max_neighbors = 4L), silent = TRUE),
   "try-error"
 ))
 

@@ -24,3 +24,12 @@
 ^[.]gitattributes$
 ^CITATION[.]cff$
 ^CONTRIBUTING[.]md$
+^.*\.Rproj$
+^\.Rproj\.user$
+
+^tools/scansect-cache-parity[.]R$
+
+^benchmarks$
+^installer$
+^docs$
+^tools$

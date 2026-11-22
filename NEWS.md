@@ -1,3 +1,12 @@
+# cloudweaverR 0.3.3
+
+- Ship the evaluated XYZ-only WUI ALS checkpoint and its buffered inference settings. The forest checkpoint is unchanged.
+
+# cloudweaverR 0.3.2
+
+- The public function index covers segmentation, inventory, baseline registration, visualization, and model training. Each exported function has a dedicated help page. Backend operators and development experiments are now internal.
+- Semantic registration exports the forest prediction fields for both scans.
+
 # cloudweaverR 0.3.1
 
 TLS/MLS inventory now extends fixed Arbor woody instance IDs through connected
@@ -55,3 +64,5 @@ See `docs/instance-attachment-validation.md` for the LO-03 validation results.
 
 The deployment includes rlas 1.9.5.9001 to preserve all extra fields beyond the
 first nine and display valid LAS 1.4 read progress.
+
+Development API cleanup: use segment_lidar() for semantic files, view_lidar() for interactive inspection and cloudweaver_wui_schema() for the ALS schema. Frozen ScanSect crop replay is a developer utility in tools/scansect-cache-parity.R. Pair registration now accepts reference and tobealigned LAS/LAZ paths.
