@@ -1,3 +1,7 @@
+# cloudweaverR 0.3.4
+
+* Install the pinned Windows Torch runtime from R and reuse verified components across releases. Forest and WUI weights are unchanged.
+
 # cloudweaverR 0.3.3
 
 - Ship the evaluated XYZ-only WUI ALS checkpoint and its buffered inference settings. The forest checkpoint is unchanged.

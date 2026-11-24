@@ -1,4 +1,4 @@
-# cloudweaverR 0.3.3: edit these paths and Source in RStudio, or use Rscript.
+# cloudweaverR 0.3.4: edit these paths and Source in RStudio, or use Rscript.
 mls_tls_laz <- NULL # e.g. "D:/lidar/forest.laz"
 als_laz <- NULL     # e.g. "D:/lidar/airborne.laz"
 output_directory <- "segmentations"
@@ -6,7 +6,7 @@ output_directory <- "segmentations"
 segment_laz_files <- function(
     mls_tls = NULL, als = NULL, output_dir = "segmentations",
     installation_dir = Sys.getenv("CLOUDWEAVER_HOME", file.path(
-      Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.3")),
+      Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4")),
     models_dir = file.path(installation_dir, "models"), device = "cuda",
     threads = 8L, forest_batch_size = 8L, als_batch_size = 2L,
     max_points = 120000000, als_intensity_encoding = "uint16") {
@@ -21,22 +21,11 @@ segment_laz_files <- function(
     if (length(x)!=1L || !is.finite(x) || x<1 || x!=floor(x)) stop("Counts must be positive integers.")
   if (!als_intensity_encoding %in% c("uint16", "uint8"))
     stop("als_intensity_encoding must be uint16 or uint8; no range is inferred.")
-  private_library <- file.path(installation_dir, "library")
-  runtime <- file.path(installation_dir, "torch-runtime")
-  if (dir.exists(private_library)) {
-    if ("torch" %in% loadedNamespaces() && dir.exists(runtime) &&
-        normalizePath(torch::torch_install_path(), winslash="/", mustWork=FALSE) !=
-        normalizePath(runtime, winslash="/", mustWork=FALSE))
-      stop("Restart R before using this installation: another Torch runtime is already loaded.")
-    .libPaths(c(private_library, .libPaths()))
-    # Torch verifies its runtime in a fresh R subprocess; propagate the private
-    # library there as well as in this R session.
-    Sys.setenv(R_LIBS=paste(.libPaths(),collapse=.Platform$path.sep),R_LIBS_USER=private_library)
-    if (dir.exists(runtime)) Sys.setenv(TORCH_HOME=normalizePath(runtime,winslash="/"))
-  }
+  activation <- file.path(installation_dir, "activate.R")
+  if (file.exists(activation)) source(activation)
   for (p in c("cloudweaverR", "torch", "lidR", "digest", "jsonlite"))
     if (!requireNamespace(p, quietly=TRUE)) stop("Run Cloudweaver-Setup.exe install first; missing ",p)
-  if (utils::packageVersion("cloudweaverR") < "0.3.3") stop("Install cloudweaverR 0.3.3 or newer.")
+  if (utils::packageVersion("cloudweaverR") < "0.3.4") stop("Install cloudweaverR 0.3.4 or newer.")
   if (startsWith(device,"cuda") && !torch::cuda_is_available())
     stop("CUDA is unavailable. Run the installer GPU check or explicitly select device='cpu'.")
   inputs <- lapply(inputs, normalizePath, winslash="/", mustWork=TRUE)

@@ -27,23 +27,24 @@ Maintainers: [commit, push, and publish the prepared Windows assets](docs/github
 
 ### Short version
 
-1. Install 64-bit Windows R 4.6.x, an NVIDIA driver compatible with the bundled
-   runtime, and the Microsoft Visual C++ x64 runtime.
-2. If downloading the numbered GitHub release parts, run the supplied
-   `Join-Release.ps1` first. Extract `cloudweaverR-<version>-Windows-Setup.zip`; keep `payload` beside
-   `Cloudweaver-Setup.exe`.
-3. Run `Cloudweaver-Setup.exe diagnose`, then
-   `Cloudweaver-Setup.exe install` from PowerShell or Command Prompt.
-4. Run `segment-files.R` with your MLS/TLS and/or ALS LAZ paths, as shown below.
+Download and extract the small Windows Setup ZIP for this release. Run
+`Cloudweaver-Setup.exe install` with 64-bit Windows R 4.6.x, a compatible
+NVIDIA driver and the Microsoft Visual C++ x64 runtime. For the private
+repository, authenticate GitHub CLI with repository read access. For offline
+installation, place the component assets in an `assets` folder beside the EXE,
+or set `CLOUDWEAVER_ASSET_SOURCE` to a local folder or an HTTPS mirror.
 
-The installer uses a versioned private library under
-`%LOCALAPPDATA%/cloudweaverR/<version>` and normally does not need elevation.
-The offline bundle contains the tested R dependencies, R torch 0.17.0 /
-LibTorch 2.8.0+cu128 runtime, binary package, and both models. Installation runs
-a real CUDA forward/gradient proof. Python, Conda, Rtools, Visual Studio, CMake,
-NVCC, and a CUDA toolkit are not required on the receiving computer. See
-[`installer/windows/README.md`](installer/windows/README.md) for build and
-repair details.
+Setup compares SHA-256 hashes before downloading. The R package installs its
+matched Torch, Lantern and GPU libraries into a shared per-user cache. Setup
+also reuses verified R dependencies, the package and each model independently.
+A default 0.3.3 installation is checked automatically. For a nonstandard
+previous runtime, set `TORCH_HOME` to its location. Setup validates CUDA
+forward and backward operations and both model families before writing
+`activate.R`. In a fresh R session run:
+
+```r
+source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4", "activate.R"))
+```
 
 ## Status
 
@@ -57,7 +58,7 @@ path are present. This includes native isolated-voxel filtering, CSF/PTD and
 HAG, deterministic eigenfeatures, transactional LAS publication, unified
 training/prediction APIs, and an optional learned-semantics-to-Arbor instance
 bridge. The forest 100-epoch qualification run is complete and the DALES run
-is recorded in the qualification report. Release 0.3.3 bundles the original ScanSect seed-43 forest weights and the XYZ-only WUI PointNeXt-S checkpoint. Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
+is recorded in the qualification report. Release 0.3.4 uses the original ScanSect seed-43 forest weights and the XYZ-only WUI PointNeXt-S checkpoint. Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
 
 ## Choose a workflow
 
@@ -134,7 +135,7 @@ native settings plus `p$qsm$ransac_tolerance`, a tolerance cap in meters for the
 CloudWeaver DBH adapter. It does **not** change native QSM volume fitting.
 A valid measured DBH can remain in the tree list with volume marked unavailable.
 
-No modified Arbor or rlas build is required. The offline bundle uses unmodified
+No modified Arbor or rlas build is required. The Windows deployment uses unmodified
 Arbor 1.1.5 and stock rlas 1.9.5, with corresponding source. The maintained
 functions and upgrade risks are listed in the [Arbor compatibility guide](docs/arbor-compatibility.md).
 See the [inventory guide](docs/arbor-integration.md) for controls, field

@@ -2,15 +2,24 @@
 
 ## TL;DR installation
 
-Use the packaged `Cloudweaver-Setup.exe` and keep its `payload` directory next
-to it. Run `diagnose` first and `install` second. Installation is per-user and
-normally does not require elevation. The receiving machine needs 64-bit R and
-an NVIDIA driver, Microsoft Visual C++ x64 runtime, and R 4.6.x. The 0.3.1
-offline bundle supplies the tested R dependencies and Torch runtime; it does
-not need Python, Conda, compilers, NVCC, or a CUDA toolkit. `repair` reinstalls
-the private R runtime, package, and model bundles. Full installer behavior and
-the validated-versus-target hardware distinction are in
-`installer/windows/README.md`.
+Download and extract the small Windows Setup ZIP for this release. Run
+`Cloudweaver-Setup.exe install` with 64-bit Windows R 4.6.x, a compatible
+NVIDIA driver and the Microsoft Visual C++ x64 runtime. For the private
+repository, authenticate GitHub CLI with repository read access. For offline
+installation, place the component assets in an `assets` folder beside the EXE,
+or set `CLOUDWEAVER_ASSET_SOURCE` to a local folder or an HTTPS mirror.
+
+Setup compares SHA-256 hashes before downloading. The R package installs its
+matched Torch, Lantern and GPU libraries into a shared per-user cache. Setup
+also reuses verified R dependencies, the package and each model independently.
+A default 0.3.3 installation is checked automatically. For a nonstandard
+previous runtime, set `TORCH_HOME` to its location. Setup validates CUDA
+forward and backward operations and both model families before writing
+`activate.R`. In a fresh R session run:
+
+```r
+source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4", "activate.R"))
+```
 
 # Windows build and validation
 Observed 2026-10-18: Windows x64 build 26300, RTX 5080 sm_120 16GB, NVIDIA driver 616.92, R 4.6.0 UCRT, torch 0.17.0, LibTorch 2.8.0+cu128/Lantern 0.17.0+cu128, Rtools45 GCC 14.3.0, MSVC 19.44.35228, CMake 3.31.6 (Visual Studio bundled), NVCC 13.3.73.

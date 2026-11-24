@@ -12,7 +12,6 @@ internal static class Program
     private sealed class Options
     {
         internal string Action = "install";
-        internal string Package;
         internal string Rscript;
         internal string Log;
         internal bool Help;
@@ -53,19 +52,10 @@ internal static class Program
             }
             if (rscript == null) throw new InvalidOperationException(
                 "64-bit R was not found. Install the R series listed in README.md, or pass --rscript PATH.");
-            string package = ResolvePackage(options.Package);
-            VerifyChecksum(package);
+            string directory = AppDomain.CurrentDomain.BaseDirectory;
             string bootstrap = ExtractBootstrap();
-            try
-            {
-                string models = Path.Combine(Path.GetDirectoryName(package), "models");
-                string arguments = Quote(bootstrap) + " --package " + Quote(package) +
-                    " --action " + Quote(options.Action) + " --models " + Quote(models);
-                int status = Run(rscript, arguments, true);
-                if (status != 0) throw new InvalidOperationException(
-                    "R installation returned exit status " + status + ".");
-            }
-            finally { try { File.Delete(bootstrap); } catch { } }
+            try { Run(rscript, "--vanilla " + Quote(bootstrap) + " " + Quote(directory.TrimEnd(Path.DirectorySeparatorChar)), true); }
+            finally { File.Delete(bootstrap); }
             Write("Installation completed successfully.");
             return 0;
         }
@@ -90,8 +80,7 @@ internal static class Program
             if (key == "--help" || key == "-h") { value.Help = true; continue; }
             if (index == args.Length) throw new ArgumentException("Missing value after " + key);
             string item = args[index++];
-            if (key == "--package") value.Package = item;
-            else if (key == "--rscript") value.Rscript = item;
+            if (key == "--rscript") value.Rscript = item;
             else if (key == "--log") value.Log = item;
             else throw new ArgumentException("Unknown option " + key);
         }
@@ -128,44 +117,6 @@ internal static class Program
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    private static string ResolvePackage(string configured)
-    {
-        if (!String.IsNullOrWhiteSpace(configured) && File.Exists(configured)) return Path.GetFullPath(configured);
-        string payload = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "payload");
-        string[] files = Directory.Exists(payload) ? Directory.GetFiles(payload, "cloudweaverR_*.zip") : new string[0];
-        if (files.Length == 0) throw new FileNotFoundException("No cloudweaverR binary payload was found.");
-        return files.OrderByDescending(File.GetLastWriteTimeUtc).First();
-    }
-
-    private static void VerifyChecksum(string file)
-    {
-        string payload = Path.GetFullPath(Path.GetDirectoryName(file));
-        string sums = Path.Combine(payload, "SHA256SUMS.txt");
-        if (!File.Exists(sums)) throw new FileNotFoundException("Payload checksum manifest is missing.");
-        bool packageFound = false;
-        Write("Verifying package, models, dependencies and runtime...");
-        foreach (string line in File.ReadAllLines(sums))
-        {
-            if (String.IsNullOrWhiteSpace(line)) continue;
-            int split = line.IndexOf("  ", StringComparison.Ordinal);
-            if (split != 64) throw new InvalidDataException("Invalid checksum manifest line.");
-            string expected = line.Substring(0, split);
-            string relative = line.Substring(split + 2);
-            string target = Path.GetFullPath(Path.Combine(payload, relative.Replace('/', Path.DirectorySeparatorChar)));
-            if (!target.StartsWith(payload + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Payload path escapes its directory.");
-            if (target.Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase)) packageFound = true;
-            using (SHA256 sha = SHA256.Create())
-            using (FileStream stream = File.OpenRead(target))
-            {
-                string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-                if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Payload checksum mismatch: " + relative);
-            }
-        }
-        if (!packageFound) throw new InvalidDataException("Package is absent from SHA256SUMS.txt.");
-    }
-
     private static string ExtractBootstrap()
     {
         string output = Path.Combine(Path.GetTempPath(), "cloudweaver-bootstrap-" + Guid.NewGuid().ToString("N") + ".R");
@@ -195,5 +146,5 @@ internal static class Program
     }
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
     private static void Write(string value) { Console.WriteLine(value); if (log != null) log.WriteLine(value); }
-    private static void Usage() { Console.WriteLine("Cloudweaver-Setup.exe [install|repair|diagnose] [--package ZIP] [--rscript PATH] [--log PATH]"); }
+    private static void Usage() { Console.WriteLine("Cloudweaver-Setup.exe [install|repair|diagnose] [--rscript PATH] [--log PATH]"); }
 }

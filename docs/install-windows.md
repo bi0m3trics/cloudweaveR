@@ -1,56 +1,39 @@
-# Install cloudweaverR on Windows
+# Installing cloudweaverR on Windows
 
-Use the offline Windows deployment for semantic segmentation and tree inventory.
-The source repository is for development; cloning it or installing the R source
-alone does not supply model weights or the compiled GPU runtime.
+Download and extract the small Windows Setup ZIP for this release. Run
+`Cloudweaver-Setup.exe install` with 64-bit Windows R 4.6.x, a compatible
+NVIDIA driver and the Microsoft Visual C++ x64 runtime. For the private
+repository, authenticate GitHub CLI with repository read access. For offline
+installation, place the component assets in an `assets` folder beside the EXE,
+or set `CLOUDWEAVER_ASSET_SOURCE` to a local folder or an HTTPS mirror.
 
-## Requirements
+Setup compares SHA-256 hashes before downloading. The R package installs its
+matched Torch, Lantern and GPU libraries into a shared per-user cache. Setup
+also reuses verified R dependencies, the package and each model independently.
+A default 0.3.3 installation is checked automatically. For a nonstandard
+previous runtime, set `TORCH_HOME` to its location. Setup validates CUDA
+forward and backward operations and both model families before writing
+`activate.R`. In a fresh R session run:
 
-- Windows x64 and 64-bit **R 4.6.x**.
-- An NVIDIA GPU with a driver compatible with the bundled CUDA runtime, and the
-  Microsoft Visual C++ x64 Redistributable. The installer checks GPU execution.
-- Disk space for downloaded parts, the reconstructed ZIP, its extracted files,
-  and a separate installed copy. The compressed archive is about 3.24 GB.
-- Enough host RAM and GPU memory for your clouds. Preprocessing loads the cloud
-  in host memory; the point-count limit is not a memory guarantee.
-
-Python, Conda, Rtools, Visual Studio, NVCC, and a CUDA toolkit are not required.
-The bundle includes R dependencies, stock Arbor and rlas, both model families,
-and Torch/LibTorch. See [runtime details](../installer/windows/README.md).
-
-## Download and reconstruct
-
-1. Sign in to GitHub with an account that has access to
-   [bi0m3trics/cloudweaveR](https://github.com/bi0m3trics/cloudweaveR).
-2. Open [Releases](https://github.com/bi0m3trics/cloudweaveR/releases) and select
-   version **v0.3.3**. If it is not listed, the maintainer has not published the
-   prepared release yet; GitHub's automatic source ZIP is not the installer.
-3. Download these four assets into the same folder:
-   - `cloudweaverR-0.3.3-Windows-Setup.zip.part001`
-   - `cloudweaverR-0.3.3-Windows-Setup.zip.part002`
-   - `release-parts.json`
-   - `Join-Release.ps1`
-4. In PowerShell in that folder, run:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Join-Release.ps1
-Expand-Archive -LiteralPath .\cloudweaverR-0.3.3-Windows-Setup.zip -DestinationPath .\cloudweaverR-0.3.3-Windows
-Set-Location .\cloudweaverR-0.3.3-Windows
-.\Cloudweaver-Setup.exe diagnose
-.\Cloudweaver-Setup.exe install
+```r
+source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4", "activate.R"))
 ```
 
-The joiner verifies each part and the complete archive with SHA-256. The policy
-option applies only to that PowerShell process. Keep the entire extracted
-folder together, including `payload`, the installer, and example scripts.
-If R is not found, append
-`--rscript "C:/Program Files/R/R-4.6.0/bin/Rscript.exe"` to the installer command.
+## Installing the runtime from R
 
-Installation is normally per-user without administrator privileges. It writes a
-private library under `%LOCALAPPDATA%/cloudweaverR/0.3.3`, checks payload hashes,
-loads both models, and runs real GPU checks. Logs are under
-`%LOCALAPPDATA%/cloudweaverR/logs`. Do not replace bundled runtime DLLs manually.
+After installing the release binary and its matching R torch dependency, use
+this in a fresh R session **before** loading torch or cloudweaverR:
 
+```r
+source(system.file("windows/runtime.R", package = "cloudweaverR", mustWork = TRUE))
+cloudweaver_install_runtime()
+library(cloudweaverR)
+torch::cuda_is_available()
+```
+
+Use the generated activate.R for the complete installer-managed deployment.
+`repair` verifies the same hashes and retrieves damaged or missing assets.
+Close sessions using the installation before repairing it.
 ## Semantic segmentation
 
 From the extracted deployment folder:
@@ -72,7 +55,7 @@ remain. Labels are model class codes, not ASPRS Classification codes.
 Start a fresh R session, then use the extracted bundle's wrapper:
 
 ```r
-source("D:/downloads/cloudweaverR-0.3.3-Windows/inventory-file.R")
+source("D:/downloads/cloudweaverR-0.3.4-Windows/inventory-file.R")
 p <- cloudweaverR::cloudweaver_arbor_parameters()
 p$qsm$ransac_tolerance <- 0.01  # DBH fit tolerance cap in meters
 p$qsm$min_measurable_radius <- 0.005
