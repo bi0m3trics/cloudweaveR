@@ -10,7 +10,7 @@ inventory_laz_file <- function(input,output_dir,
     model=file.path(installation_dir,'models','forest_tls_mls','best.pt'),
     arbor_params=NULL,plot_center=NULL,plot_radius=11.28,buffer=10,
     edge_buffer=buffer,dbh_height=1.37,min_height=2,min_dbh=.01,
-    foliage_distance=.5,device='cuda',threads=8L,batch_size=8L,
+    foliage_distance=.5,device='cuda',threads=8L,batch_size=16L,
     output_format='laz',verbose=TRUE,foliage_method='connected',
     foliage_voxel=.1,foliage_gap=.2,foliage_max_path=5) {
   if(!requireNamespace('cloudweaverR',quietly=TRUE) ||

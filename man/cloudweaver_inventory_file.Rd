@@ -4,7 +4,7 @@
 \description{Arbor assigns woody points to trees. CloudWeaver extends each woody instance into connected foliage. Height uses the highest assigned point. Crown base uses the lowest attached foliage as a proxy. Plot and edge exclusions apply to the accepted tree list.}
 \usage{
 cloudweaver_inventory_file(input,model,output_dir,device='cuda',
-    batch_size=8L,max_points=120000000,output_format=c('laz','las'),...)
+    batch_size=16L,max_points=120000000,output_format=c('laz','las'),...)
 }
 \arguments{
 \item{input}{One input LAS or LAZ path.}

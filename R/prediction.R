@@ -10,9 +10,13 @@
   features<-sweep(sweep(features,2,schema$center),2,schema$scale,'/')
   ix<-c(seq_len(sizes[i]),rep(1L,N-sizes[i]));x[i,,]<-xyz[ix,,drop=FALSE];f[i,,]<-t(features[ix,,drop=FALSE])
  }
- dev<-model$parameters[[1]]$device;model$eval()
+ model$eval()
+ .predict_packed_batch(model,x,f,sizes)
+}
+.predict_packed_batch <- function(model,x,f,sizes) {
+ dev<-model$parameters[[1]]$device
  p<-with_no_grad({as.array(model(torch_tensor(x,dtype=torch_float(),device=dev),torch_tensor(f,dtype=torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))$cpu())})
- lapply(seq_len(B),function(i)matrix(p[i,seq_len(sizes[i]),,drop=FALSE],nrow=sizes[i],ncol=length(model$config$classes)))
+ lapply(seq_along(sizes),function(i)matrix(p[i,seq_len(sizes[i]),,drop=FALSE],nrow=sizes[i],ncol=length(model$config$classes)))
 }
 predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
  p<-.predict_batch(model,list(list(xyz=as.matrix(xyz),features=as.matrix(features))))[[1]];j<-max.col(p,ties.method='first')
@@ -37,23 +41,25 @@ predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
  xyz<-.Call('pn_forest_knn_coordinates',index,PACKAGE='cloudweaverR')
  centers<-.Call('pn_scansect_prediction_centers',index,as.double(grid_step),PACKAGE='cloudweaverR')
  accumulator<-.Call('pn_scansect_acc_init',as.double(n),as.integer(k),PACKAGE='cloudweaverR')
- queue<-list();indices<-list();processed<-0L
+ features<-as.matrix(las@data[,schema$names,with=FALSE])
+ if(ncol(features)!=model$config$in_channels || any(!is.finite(features)))stop('Invalid forest features')
+ model$eval()
+ indices<-list();processed<-0L
  flush<-function() {
-  if(!length(queue))return(invisible(NULL))
-  probabilities<-.predict_batch(model,queue)
-  for(i in seq_along(queue)).Call('pn_scansect_acc_add',accumulator,indices[[i]],probabilities[[i]],PACKAGE='cloudweaverR')
-  processed<<-processed+length(queue);queue<<-list();indices<<-list()
+  if(!length(indices))return(invisible(NULL))
+  packed<-.Call('pn_pack_forest_crops',xyz,features,indices,as.integer(schema$coordinate_channels),
+                schema$center,schema$scale,PACKAGE='cloudweaverR')
+  probabilities<-.predict_packed_batch(model,packed$x,packed$f,lengths(indices))
+  for(i in seq_along(indices)).Call('pn_scansect_acc_add',accumulator,indices[[i]],probabilities[[i]],PACKAGE='cloudweaverR')
+  processed<<-processed+length(indices);indices<<-list()
   if(processed%%100L<batch_size)message('ScanSect KNN prediction: ',processed,' / ',length(centers),' crops')
   invisible(NULL)
  }
  add_crop<-function(center) {
   ids<-.Call('pn_forest_knn_query',index,as.integer(center),as.integer(point_budget),PACKAGE='cloudweaverR')
   if(length(ids)<point_budget)ids<-c(ids,rep(ids,length.out=point_budget-length(ids)))
-  features<-as.matrix(las@data[ids,schema$names,with=FALSE])
-  centered<-.Call('pn_scansect_center',xyz[ids,,drop=FALSE],PACKAGE='cloudweaverR')
-  queue[[length(queue)+1L]]<<-list(xyz=centered,features=features,centered=TRUE)
   indices[[length(indices)+1L]]<<-ids
-  if(length(queue)>=batch_size)flush()
+  if(length(indices)>=batch_size)flush()
   invisible(NULL)
  }
  for(center in centers)add_crop(center)
@@ -159,7 +165,7 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
      core<-.read_records(input,crop_contract$core_budget,f+4L);if(!nrow(core))break
      crop<-.core_context_rows(core,context,point_budget,crop_contract$context_cell_size)
      queue[[length(queue)+1L]]<-list(rows=crop$rows,weight=rep(1,point_budget),supervise=crop$supervise)
-     if(length(queue)>=batch_size)flush()
+     if(length(indices)>=batch_size)flush()
     }
    }
   }else repeat {
@@ -171,7 +177,7 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
     local<-sweep(rows[,2:3,drop=FALSE],2,colMeans(rows[,2:3,drop=FALSE]));weight<-pmax(.05,1-sqrt(rowSums(local^2))/(sqrt(2)*(tile_size/2+halo)))
    }
    queue[[length(queue)+1L]]<-list(rows=rows,weight=weight)
-   if(length(queue)>=batch_size)flush()
+   if(length(indices)>=batch_size)flush()
    keep<-min(n-1L,as.integer(point_budget*overlap));previous<-if(keep>0)tail(rows,keep)else NULL
   }
   flush();close(input)

@@ -104,7 +104,7 @@ for each input, `pred_label`, `pred_conf`, class legends/counts, and timing
 records. Forest output also retains `hag` and `foliage_prob`. Original files
 are not overwritten. The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Source intensity is preserved.
 
-The script defaults to CUDA, forest batch size 8 and ALS batch size 2. For
+The script defaults to CUDA, forest batch size 16 and ALS batch size 2. For
 less VRAM, use `--forest-batch=2 --als-batch=1`. Preprocessing loads the cloud
 in host RAM; the point-count guard is configurable with `--max-points` and is
 not a memory guarantee. Coordinates must be in meters. Details and class codes

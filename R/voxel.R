@@ -31,6 +31,7 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
  saved<-.cloudweaver_voxel_contract(model)
  if(.cloudweaver_scansect_voxel_contract(saved)) {
   if(!is.null(voxel_size))stop('ScanSect-compatible checkpoints use their saved source-minimum X/Y/HAG voxel grid')
+  if(missing(batch_size))batch_size<-16L
   return(.cloudweaver_segment_scansect(las,model,output,work_dir,spatial_votes,threads,max_points,read_points,memory_budget_mb,batch_size,saved))
  }
  if(!is.null(saved)) {

@@ -8,7 +8,7 @@ segment_laz_files <- function(
     installation_dir = Sys.getenv("CLOUDWEAVER_HOME", file.path(
       Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4")),
     models_dir = file.path(installation_dir, "models"), device = "cuda",
-    threads = 8L, forest_batch_size = 8L, als_batch_size = 2L,
+    threads = 8L, forest_batch_size = 16L, als_batch_size = 2L,
     max_points = 120000000, als_intensity_encoding = "uint16") {
   inputs <- list(forest_tls_mls = mls_tls, wui_als = als)
   inputs <- inputs[!vapply(inputs, is.null, logical(1))]
@@ -92,7 +92,7 @@ segment_cli <- function(args=commandArgs(trailingOnly=TRUE)) {
   if (!length(args) || "--help" %in% args) {
     cat('Usage: Rscript segment-files.R --mls="D:/forest.laz" --als="D:/airborne.laz" --output="D:/results"\n',
         'Either input is optional. Options: --install-dir=PATH --models=PATH --device=cuda|cpu\n',
-        '--threads=8 --forest-batch=8 --als-batch=2 --max-points=120000000 --als-intensity=uint16|uint8\n',sep='')
+        '--threads=8 --forest-batch=16 --als-batch=2 --max-points=120000000 --als-intensity=uint16|uint8\n',sep='')
     return(invisible(NULL))
   }
   keys <- c(mls="mls_tls",als="als",output="output_dir","install-dir"="installation_dir",

@@ -78,7 +78,7 @@ segment_laz_files(
   als = "D:/lidar/USGS_LPC_AZ_Coconino_2019_B19_w1414n1474.laz",
   output_dir = "D:/results/model-examples",
   device = "cuda", threads = 8L,
-  forest_batch_size = 8L, als_batch_size = 2L,
+  forest_batch_size = 16L, als_batch_size = 2L,
   max_points = 40000000, als_intensity_encoding = "uint16"
 )
 source("examples/render-model-diagnostics.R")

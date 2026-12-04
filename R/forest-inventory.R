@@ -328,7 +328,7 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
 #' @return Inventory list, plus output paths and stage timings.
 #' @export
 cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
-    batch_size=8L,max_points=120000000,output_format=c('laz','las'),...) {
+    batch_size=16L,max_points=120000000,output_format=c('laz','las'),...) {
   output_format<-match.arg(output_format)
   input<-normalizePath(input,winslash='/',mustWork=TRUE)
   if(length(input)!=1L || !grepl('[.]la[sz]$',input,ignore.case=TRUE))stop('input must be one LAS/LAZ file.')

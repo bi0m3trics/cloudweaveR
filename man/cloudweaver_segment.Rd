@@ -15,7 +15,7 @@ cloudweaver_segment(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spa
 \item{max_points}{Maximum number of input points allowed for preprocessing.}
 \item{read_points}{Number of rows per inference read chunk on streaming paths.}
 \item{memory_budget_mb}{Approximate buffer budget in megabytes for streamed inference. The LAS object and model require additional memory.}
-\item{batch_size}{Number of crops processed in an inference batch.}
+\item{batch_size}{Number of crops processed in an inference batch. With a forest KNN checkpoint, omitting this argument selects 16. Set a smaller value for devices with less memory.}
 \item{voxel_size}{Optional positive cubic voxel width in meters. NULL uses the checkpoint's saved voxel contract when present, otherwise ordinary full-cloud prediction.}
 \item{voxel_origin}{Fixed length-three grid origin, in original coordinate units.}
 \item{voxel_features}{full computes geometric features on the full cloud before retaining representatives; voxel recomputes features after sampling. Both are inference changes relative to the existing raw-cloud checkpoint.}

@@ -91,3 +91,23 @@ reference. Float32 inference is retained, whereas ScanSect uses CUDA float16
 autocast; the remaining model/runtime costs are not resolved by the collector
 change. Do not present the cache-assisted total wall time as a fresh raw-file
 end-to-end speedup.
+
+## Forest FP32 batch packing on BLK360
+
+A Windows RTX 5080 processed all 37,776,812 input points with the forest
+PointNeXt-S checkpoint, 16,384 points per crop and 18,218 grid crops.
+Each full run used fresh semantic work files, disabled the isolated-voxel
+filter for full coverage, grouped tree instances, and wrote LAS in source order.
+The wall times include the source-order export and exclude independent validation.
+
+| Implementation | Batch | Crop prediction | End to end |
+|---|---:|---:|---:|
+| Original R packing | 8 | 745.2 s | 922.2 s |
+| Native packing prototype | 16 | 425.2 s | 616.3 s |
+| Integrated package | 16 | 505.0 s | 713.4 s |
+
+The package and prototype produced the same 473 tree IDs, semantic labels,
+winning-class confidences and foliage probabilities on every point. XYZ, RGB,
+intensity and record order matched the source scan. A subsequent paired replay
+of 1,024 fixed crops took 32.6 and 31.9 s in the package and 31.6 and 30.3 s in
+the prototype. The full-scan times are individual observations.
