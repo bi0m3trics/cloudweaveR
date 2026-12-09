@@ -1,11 +1,31 @@
-# cloudweaverR architecture
+# cloudweaveR architecture
 
-## TL;DR
+## Released semantic models (Windows 0.3.7)
 
-`cloudweaverR` is an R package for Python-free PointNeXt-S training and
-inference on LAS/LAZ point clouds. R defines the models and workflows; R torch,
-LibTorch, and the package's C++/CUDA extension execute tensor and point-cloud
-operations. Two separately versioned model families share one runtime:
+Both deployed networks are PointNeXt-S encoder-decoders. The point-operation coordinates are supplied separately from the feature tensor. Each network emits per-point class logits. Tree IDs come from downstream instance processing.
+
+| Checkpoint property | Forest TLS/MLS | WUI ALS |
+|---|---|---|
+| Trained weights | Forest seed 43, source epoch 2,000, migrated to native torch | DALES XYZ-only, epoch 99 selected from 500 |
+| Feature channels, in order | X, Y, Z, hag, Verticality, Linearity, Anisotropy | X, Y, Z |
+| Coordinate convention | Localized X/Y/HAG positions. First three features are centered positions, fourth is HAG in meters. All channel scales are 1. | Centered physical XYZ positions in meters. Feature channels are divided by 3. |
+| Ball-query radii by encoder stage | 0.10, 0.20, 0.40, 0.80 m | 3, 3, 3, 3 m |
+| Head / semantic codes | 7 logits. 0 ground, 1 low vegetation, 2 trunk, 3 branches, 4 foliage, 5 coarse woody debris, 6 other | 8 logits. 1 ground, 2 vegetation, 3 cars, 4 trucks, 5 power lines, 6 fences, 7 poles, 8 buildings |
+| Trainable native parameters | 792,135 | 792,040 |
+| Training point budget | 16,384 | 4,096 |
+| Deployment sampling | First point per 0.04 m X/Y/HAG voxel. 3D nearest-neighbor crops of up to 16,384 around 2 m grid centers. Average probability votes and propagate to source points. | 50 m horizontal cores, 5 m context buffer, 0.15 m sampling. Up to 6,144 core representatives and 8,192 total points. Assign each core point its nearest representative's result. |
+
+**Network layers.** A biased 1×1 convolution projects the input to 32 channels. Four encoder stages produce 64, 128, 256 and 512 channels. Each samples one quarter of the previous stage's points with farthest-point sampling and queries up to 32 neighbors within the stage radius. The local branch concatenates radius-normalized relative XYZ with neighbor features. Two pointwise convolutions map to half and then all of the output channels, with batch normalization on both and ReLU after the first. Max pooling over neighbors, a projected center-feature residual and ReLU produce the stage output.
+
+The four decoder stages interpolate from the three nearest coarse points using normalized inverse-distance weights. Each concatenates the corresponding encoder skip and applies two 1×1 convolution–batch normalization–ReLU layers. Decoder widths are 256, 128, 64 and 32. The head applies a 32→32 pointwise convolution with batch normalization and ReLU, dropout 0.5 and a biased 1×1 classifier. Training and inference use FP32 in the native workflow. Batch size and the C++ crop packer are execution settings.
+
+The SHA-256 values of the verified release files are `2eb4832527ec933aff8eadc4a48bab212f6e41641edfbb913bf36382f053f19e` (forest) and `9b5a633b8c533e414ea6007b488817c5937f4253423b804b79c26b7a75b3be8c` (WUI). Counts above sum trainable tensors in the loaded native modules. The forest migration record also preserves a source count of 797,016. The WUI feature names and stem width identify the deployed XYZ model even though its saved schema carries an older preset label.
+
+[Model implementation](../R/model.R) · [Interpolation](../R/ops.R) · [Forest prediction](../R/prediction.R) · [WUI prediction](../R/wui-blocks.R) · [Training and fine-tuning guide](model-training-guide.md)
+
+## Generic training presets
+
+These are the family-builder defaults for new models.
 
 | Family | Acquisition | Classes | Default predictors | Initial training |
 |---|---|---:|---|---:|
@@ -20,7 +40,7 @@ sampling, and training contracts.
 
 Python and Conda are not runtime or build dependencies. The supported stack is:
 
-1. R and the `cloudweaverR` API;
+1. R and the `cloudweaveR` API;
 2. R torch/Lantern and LibTorch for the network and optimizers;
 3. a compiled C++/CUDA extension for FPS, neighborhood search, grouping,
    interpolation, geometric features, and bounded LAS helpers;
@@ -47,38 +67,23 @@ toolchains.
 
 ### Preprocessing layer
 
-The checkpoint chooses preprocessing; callers cannot silently substitute a
-different recipe.
+The checkpoint determines feature semantics and sampling. In the development forest workflow, PTD is the default terrain classifier. Select lidR CSF to use the training-time cloth parameters. Updated preprocessing uses a fresh work directory.
 
-`forest_tls_mls` retains the ScanSect contract: optional isolated-voxel
+`forest_tls_mls` retains the cloudweaveR contract: optional isolated-voxel
 filtering, CSF or PTD ground classification, HAG, 0.04 m voxel representatives,
 and deterministic 0.10 m covariance features. Verticality is
 `1 - abs(normal_z)` and invalid neighborhoods produce zeros.
 
-`wui_als` defaults to the `eigen13` contract: local XYZ, HAG, linearity,
-planarity, sphericity, anisotropy, verticality, the three normal components,
-and a standardized intensity channel. Geometry uses the density-balanced
-physical cube so local oversampling does not dominate covariance. Invalid
-normals and their derived verticality are zeroed and accompanied by validity
-fields during preprocessing.
+The released WUI checkpoint takes three features per point: centered X, Y and Z in meters, each divided by 3. Prediction and transfer learning with this checkpoint need no intensity, normals, eigenfeatures or HAG. Source LAS intensity is preserved in the output.
 
-Intensity is not physically comparable merely because it occupies the LAS
-`Intensity` field. Every DALES model contract declares the source field,
-encoding (`uint8`, `uint16`, unit interval, reflectance, or a custom range),
-calibration bounds, and whether out-of-range values fail or clip. Automatic
-range inference is forbidden. The translator emits `IntensityNormalized` on
-`[0,1]`, while the source values remain available for provenance. A
-reflectance-like channel needs documented bounds; it cannot silently pass
-through a uint16 contract. The earlier `intensity9` schema remains a fixed
-uint16 control for reproducing legacy experiments.
+For a new model trained from scratch, the WUI family builder defaults to the experimental `eigen13` schema. Its additional channels include calibrated intensity. Use the saved channel names and order when preparing data for any existing checkpoint.
 
 ### Model layer
 
 Both families use the same native PointNeXt-S implementation but have separate
 input channels, class heads, sampling radii, and checkpoints. Training,
 evaluation, prediction, resume, and transfer learning all use R torch.
-Transfer learning is allowed only when an explicit adapter maps feature and
-class contracts; exact-contract continuation remains the default.
+The public transfer helper matches family and classes, adopts the checkpoint schema and checks prepared dataset schemas. It carries the source configuration and initializes a fresh optimizer.
 
 ### Output layer
 
@@ -106,22 +111,7 @@ Its outputs can be used as an alternative workflow, model features, instance
 seeds, or a comparison/ensemble source. Arbor is not treated as a drop-in
 replacement for learned seven-class semantics or ALS classification.
 
-Both packages are GPL-licensed. cloudweaverR will call their public APIs and
+Both packages are GPL-licensed. cloudweaveR will call their public APIs and
 declare dependencies; source will not be copied without an explicit license
 and attribution review.
-
-## Qualification gates
-
-No model is called production-ready until it passes:
-
-1. schema, label, split-leakage, and point-order tests;
-2. CPU/CUDA point-operation agreement;
-3. synthetic LAS and LAZ round trips;
-4. interruption/retry and transactional publication tests;
-5. held-out site/tile metrics for the correct acquisition family;
-6. prediction coverage and bounded-memory tests;
-7. cross-machine Windows binary installation and supported-GPU execution.
-
-The first training milestone is 100 epochs for each family. Those runs are
-qualification baselines, not automatically the final production checkpoints.
 

@@ -1,4 +1,4 @@
 if (requireNamespace("testthat", quietly = TRUE)) {
-  library(cloudweaverR)
-  testthat::test_check("cloudweaverR")
+  library(cloudweaveR)
+  testthat::test_check("cloudweaveR")
 }

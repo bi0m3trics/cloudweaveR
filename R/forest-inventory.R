@@ -1,4 +1,4 @@
-# CloudWeaver semantics -> Arbor seeds/instances/QSM -> inventory and audit.
+# cloudweaveR semantics -> Arbor seeds/instances/QSM -> inventory and audit.
 .datatable.aware <- TRUE
 
 #' Parameters for the native Arbor inventory workflow
@@ -9,7 +9,7 @@ cloudweaver_arbor_parameters <- function() {
   p <- arbor::arbor_parameters_default
   p$qsm$min_measurable_dbh <- .01
   p$qsm$min_measurable_radius <- .005
-  p$qsm$ransac_tolerance <- .01 # CloudWeaver DBH adapter only, not native QSM.
+  p$qsm$ransac_tolerance <- .01 # cloudweaveR DBH adapter only, not native QSM.
   p
 }
 
@@ -91,7 +91,7 @@ cloudweaver_arbor_parameters <- function() {
 
 # A compact working cloud prevents Arbor's in-place changes to standard LAS
 # attributes from modifying the original semantic result. Ground support is
-# sampled from the supplied CloudWeaver HAG surface, never the input's possibly
+# sampled from the supplied cloudweaveR HAG surface, never the input's possibly
 # unclassified/misleading ASPRS Classification field.
 .cw_inventory_work <- function(las,mask) {
   d <- las@data
@@ -154,7 +154,7 @@ cloudweaver_arbor_parameters <- function() {
   list(ids=ids,connection=connection,seeds=seeds,wood=wood)
 }
 
-#' Reconstruct and measure a CloudWeaver-classified TLS/MLS cloud with Arbor
+#' Reconstruct and measure a cloudweaveR-classified TLS/MLS cloud with Arbor
 #' @param las LAS with pred_label, pred_conf and hag.
 #' @param arbor_params Complete or partial named Arbor parameter list.
 #' @param plot_center Optional c(x,y) plot center, in input coordinates.
@@ -180,7 +180,7 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
   for(p in c('arbor','sf','data.table'))if(!requireNamespace(p,quietly=TRUE))stop('Missing package: ',p)
   las<-.cloudweaver_confidence_alias(las)
   required<-c('pred_label','pred_conf','hag')
-  if(!all(required%in%names(las@data)))stop('CloudWeaver forest pred_label, pred_conf and hag are required.')
+  if(!all(required%in%names(las@data)))stop('cloudweaveR forest pred_label, pred_conf and hag are required.')
   if(any(!las$pred_label%in%0:6) || any(!is.finite(las$hag)))stop('Invalid forest labels or HAG.')
   if(any(!is.finite(las$pred_conf) | las$pred_conf<0 | las$pred_conf>1.00001))stop('Invalid pred_conf.')
   existing<-intersect(c('treeID','tree_included','arbor_status','foliage_link_m'),names(las@data))
@@ -308,7 +308,7 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
     foliage_link_definition='Path length to assigned wood in meters (direct for initial anchors); -1 for non-foliage or unassigned points',
     height_definition='Highest assigned wood/attached-foliage Z minus fitted QSM ground-root Z',
     crown_base_definition='Lowest attached class-4 Z minus fitted QSM ground-root Z; geometric live-crown proxy',
-    dbh_definition='Native Orbicular fit to learned trunk points at the native QSM breast-height plane; tolerance controlled by CloudWeaver R adapter'
+    dbh_definition='Native Orbicular fit to learned trunk points at the native QSM breast-height plane; tolerance controlled by cloudweaveR R adapter'
     ,qsm_fitting='Unmodified Arbor QSM fitting tolerance; DBH adapter tolerance does not change native QSM cylinders or volume',
     volume_definition='Arbor total QSM cylinder volume: measured, interpolated and modeled sections',
     scan_edge_definition='Stem base within edge_buffer of convex hull of available semantic points; interior coverage holes are not detected')
@@ -318,20 +318,30 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
 }
 
 #' Raw TLS/MLS LAS/LAZ to an Arbor inventory
-#' @param input Raw unclassified LAS or LAZ path.
-#' @param model Forest checkpoint path or loaded CloudWeaver model.
+#' @param input Raw point-cloud path (LAS, LAZ, PTX, TXT, PLY or PCD).
+#' @param model Forest checkpoint path or loaded cloudweaveR model.
 #' @param output_dir New output directory.
 #' @param device Torch device for semantics.
-#' @param batch_size,max_points CloudWeaver prediction controls.
+#' @param batch_size,max_points cloudweaveR prediction controls.
 #' @param output_format Attributed point-cloud format: laz or las.
+#' @param ground_method Ground classifier for forest voxel inference. PTD is the default.
+#' @param cache_prepared Save the full prepared cloud in the semantic work directory.
+#' @param write_semantic Also write a separate semantic-only LAZ.
+#' @param write_cloudcompare Write the inventory cloud and accepted-tree DBH bands and labels to a native BIN.
 #' @param ... Inventory controls passed to cloudweaver_inventory_las.
 #' @return Inventory list, plus output paths and stage timings.
 #' @export
 cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
-    batch_size=8L,max_points=120000000,output_format=c('laz','las'),...) {
+    batch_size=16L,max_points=120000000,output_format=c('laz','las'),...,
+    ground_method=c('ptd','csf'),cache_prepared=FALSE,write_semantic=FALSE,write_cloudcompare=FALSE) {
+  ground_method<-match.arg(ground_method)
+  stopifnot(is.logical(write_semantic),length(write_semantic)==1L,!is.na(write_semantic))
+  stopifnot(is.logical(write_cloudcompare),length(write_cloudcompare)==1L,!is.na(write_cloudcompare))
+  if(write_cloudcompare) exe <- .cw_cloudcompare()
   output_format<-match.arg(output_format)
   input<-normalizePath(input,winslash='/',mustWork=TRUE)
-  if(length(input)!=1L || !grepl('[.]la[sz]$',input,ignore.case=TRUE))stop('input must be one LAS/LAZ file.')
+  if(length(input)!=1L)stop('input must be one point-cloud file.')
+  .cw_input_ext(input)
   if(length(output_dir)!=1L || is.na(output_dir)||!nzchar(output_dir))stop('output_dir is required.')
   if(dir.exists(output_dir)&&length(list.files(output_dir,all.files=TRUE,no..=TRUE)))stop('Choose a new or empty output directory.')
   controls<-list(...)
@@ -349,18 +359,19 @@ cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
   stem<-tools::file_path_sans_ext(basename(input))
   paths<-list(las=file.path(output_dir,paste0(stem,'_inventory.',output_format)),
     trees=file.path(output_dir,'trees.csv'),audit=file.path(output_dir,'trees-audit.csv'),
-    semantics=file.path(output_dir,paste0(stem,'_semantic.laz')),
+    semantics=if(write_semantic)file.path(output_dir,paste0(stem,'_semantic.laz')) else NULL,
+    cloudcompare=if(write_cloudcompare)file.path(output_dir,paste0(stem,'_measures.bin')) else NULL,
     qsf=file.path(output_dir,'forest-qsf.rds'),manifest=file.path(output_dir,'inventory.rds'),
     timings=file.path(output_dir,'timings.csv'),point_diagnostics=file.path(output_dir,'point-diagnostics.rds'))
   verbose<-if(is.null(controls$verbose))TRUE else controls$verbose
-  if(verbose)message('[CloudWeaver] Raw-file semantics and native HAG')
-  las<-cloudweaver_predict_file(input,model,output=paths$semantics,
+  if(verbose)message('[cloudweaveR] Raw-file semantics and native HAG')
+  las<-cloudweaver_predict_file(input,model,output=paths$semantics,ground_method=ground_method,cache_prepared=cache_prepared,
     work_dir=file.path(output_dir,'semantic-work'),batch_size=batch_size,max_points=max_points,
     threads=if(is.null(controls$threads))8L else controls$threads)
   predicted<-proc.time()[['elapsed']]
   ans<-do.call(cloudweaver_inventory_las,c(list(las=las),controls))
   measured<-proc.time()[['elapsed']]
-  if(verbose)message('[CloudWeaver] Writing attributed points, tree lists and QSM audit')
+  if(verbose)message('[cloudweaveR] Writing attributed points, tree lists and QSM audit')
   .cloudweaver_save_point_diagnostics(ans$las,paths$point_diagnostics)
   .cloudweaver_publish_las(ans$las,paths$las,stage_dir=file.path(output_dir,'publish-stage'),overwrite=FALSE)
   utils::write.csv(ans$trees,paths$trees,row.names=FALSE,na='')
@@ -377,13 +388,15 @@ cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
     }),fill=TRUE)
     utils::write.csv(cylinders,file.path(output_dir,'qsm-cylinders.csv'),row.names=FALSE)
   }
+  if(write_cloudcompare) .cw_inventory_scene(ans,paths$las,paths$cloudcompare,exe)
   finished<-proc.time()[['elapsed']]
   timing<-data.frame(stage=c('model_load','semantic_including_io','arbor_inventory','export','total'),
     seconds=c(loaded-started,predicted-loaded,measured-predicted,finished-measured,finished-started))
   utils::write.csv(timing,paths$timings,row.names=FALSE)
   record<-list(completed=TRUE,input=input,checkpoint=checkpoint,
     checkpoint_sha256=if(is.null(checkpoint))NULL else digest::digest(file=checkpoint,algo='sha256'),
-    package=as.character(utils::packageVersion('cloudweaverR')),settings=ans$settings,
+    package=as.character(utils::packageVersion('cloudweaveR')),settings=ans$settings,
+    ground_method=ground_method,cache_prepared=cache_prepared,write_semantic=write_semantic,
     paths=paths,timings=timing,accepted_trees=nrow(ans$trees),review_trees=sum(!ans$audit$included))
   saveRDS(record,paths$manifest)
   ans$paths<-paths;ans$timings<-timing

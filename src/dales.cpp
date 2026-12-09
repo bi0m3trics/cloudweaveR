@@ -28,7 +28,7 @@ extern "C" SEXP pn_dales_convert(SEXP input,SEXP output,SEXP scale_){BEGIN_RCPP
  if(!binary||!ended||props!=expected||n<1||n>UINT32_MAX)stop("Unsupported DALES PLY schema/count; expected XYZ float32 + intensity/sem_class/ins_class int32");
  std::ofstream out(std::filesystem::u8path(as<std::string>(output)),std::ios::binary|std::ios::trunc);if(!out)stop("Cannot create LAS");
  constexpr int header=227,vlr=54,extra=4*192,record=40;std::vector<char> h(header+vlr+extra,0);
- text(h.data(),"LASF",4);h[24]=1;h[25]=2;text(h.data()+26,"DALES local coordinates",32);text(h.data()+58,"cloudweaverR native conversion",32);set<uint16_t>(h.data()+94,header);set<uint32_t>(h.data()+96,h.size());set<uint32_t>(h.data()+100,1);h[104]=0;set<uint16_t>(h.data()+105,record);set<uint32_t>(h.data()+107,n);set<uint32_t>(h.data()+111,n);
+ text(h.data(),"LASF",4);h[24]=1;h[25]=2;text(h.data()+26,"DALES local coordinates",32);text(h.data()+58,"cloudweaveR native conversion",32);set<uint16_t>(h.data()+94,header);set<uint32_t>(h.data()+96,h.size());set<uint32_t>(h.data()+100,1);h[104]=0;set<uint16_t>(h.data()+105,record);set<uint32_t>(h.data()+107,n);set<uint32_t>(h.data()+111,n);
  text(h.data()+header+2,"LASF_Spec",16);set<uint16_t>(h.data()+header+18,4);set<uint16_t>(h.data()+header+20,extra);text(h.data()+header+22,"DALES original labels and point IDs",32);
  const char* names[]={"SemClass","InsClass","RawIntensity","PointID"};const char* descriptions[]={"DALES original semantic class","DALES original instance class","Original PLY int32 intensity","Original 1-based PLY record"};
  for(int j=0;j<4;j++){char* e=h.data()+header+vlr+j*192;e[2]=(j==3?10:6);text(e+4,names[j],32);text(e+160,descriptions[j],32);}
@@ -74,7 +74,7 @@ extern "C" SEXP pn_dales_crop_indices(SEXP xyz_,SEXP centers_,SEXP radius_){BEGI
  return out;
 END_RCPP}
 
-// Persistent exact 3-D kNN index used by the ScanSect-compatible forest
+// Persistent exact 3-D kNN index used by the cloudweaveR forest
 // sampler.  Keeping one index per spatial cell avoids rebuilding a kd-tree for
 // every freshly drawn crop while still returning deterministic source indices.
 namespace forest_knn {
@@ -136,22 +136,22 @@ extern "C" SEXP pn_forest_knn_query_xyz(SEXP index_,SEXP query_,SEXP k_){BEGIN_R
  for(size_t i=0;i<found;i++)out[i]=(int)ids[i]+1;return out;
 END_RCPP}
 
-// ScanSect prediction uses the nearest input point to every point on a regular
+// cloudweaveR prediction uses the nearest input point to every point on a regular
 // three-dimensional grid as a crop centre.  Generate the centres against the
 // persistent forest index so R never has to materialize the (potentially much
 // larger) grid-coordinate matrix.
-extern "C" SEXP pn_scansect_prediction_centers(SEXP index_,SEXP step_){BEGIN_RCPP
+extern "C" SEXP pn_cloudweaver_prediction_centers(SEXP index_,SEXP step_){BEGIN_RCPP
  XPtr<forest_knn::Index> index(index_);double step=as<double>(step_);
- if(!std::isfinite(step)||step<=0)stop("ScanSect prediction-grid step must be positive");
+ if(!std::isfinite(step)||step<=0)stop("cloudweaveR prediction-grid step must be positive");
  double lo[3]={std::numeric_limits<double>::infinity(),std::numeric_limits<double>::infinity(),std::numeric_limits<double>::infinity()};
  double hi[3]={-std::numeric_limits<double>::infinity(),-std::numeric_limits<double>::infinity(),-std::numeric_limits<double>::infinity()};
  for(size_t i=0;i<index->cloud.n;i++)for(int c=0;c<3;c++){double v=index->cloud.xyz[i*3+c];lo[c]=std::min(lo[c],v);hi[c]=std::max(hi[c],v);}
- uint64_t count[3];for(int c=0;c<3;c++){float start=(float)lo[c],width=(float)step,stop_value=(float)hi[c]+width;count[c]=(uint64_t)std::ceil(((double)stop_value-(double)start)/(double)width);if(count[c]<1||count[c]>10000000ULL)stop("ScanSect prediction grid exceeds supported dimensions");}
- if(count[0]>UINT64_MAX/count[1]||count[0]*count[1]>UINT64_MAX/count[2]||count[0]*count[1]*count[2]>1000000000ULL)stop("ScanSect prediction grid is too large");
+ uint64_t count[3];for(int c=0;c<3;c++){float start=(float)lo[c],width=(float)step,stop_value=(float)hi[c]+width;count[c]=(uint64_t)std::ceil(((double)stop_value-(double)start)/(double)width);if(count[c]<1||count[c]>10000000ULL)stop("cloudweaveR prediction grid exceeds supported dimensions");}
+ if(count[0]>UINT64_MAX/count[1]||count[0]*count[1]>UINT64_MAX/count[2]||count[0]*count[1]*count[2]>1000000000ULL)stop("cloudweaveR prediction grid is too large");
  std::vector<size_t> centres;centres.reserve(std::min<uint64_t>(index->cloud.n,count[0]*count[1]*count[2]));
  size_t id;double distance,query[3];uint64_t visited=0;
  for(uint64_t a=0;a<count[0];a++)for(uint64_t b=0;b<count[1];b++)for(uint64_t c=0;c<count[2];c++){
-  // Match numpy's float32 prediction grid used by ScanSect.
+  // Match numpy's float32 prediction grid used by cloudweaveR.
   query[0]=(double)(float)((float)lo[0]+(float)a*(float)step);
   query[1]=(double)(float)((float)lo[1]+(float)b*(float)step);
   query[2]=(double)(float)((float)lo[2]+(float)c*(float)step);
@@ -159,40 +159,40 @@ extern "C" SEXP pn_scansect_prediction_centers(SEXP index_,SEXP step_){BEGIN_RCP
   if((++visited%65536)==0)Rcpp::checkUserInterrupt();
  }
  std::sort(centres.begin(),centres.end());centres.erase(std::unique(centres.begin(),centres.end()),centres.end());
- IntegerVector out(centres.size());for(size_t i=0;i<centres.size();i++){if(centres[i]>(size_t)INT_MAX-1)stop("ScanSect centre index exceeds R integer range");out[i]=(int)centres[i]+1;}return out;
+ IntegerVector out(centres.size());for(size_t i=0;i<centres.size();i++){if(centres[i]>(size_t)INT_MAX-1)stop("cloudweaveR centre index exceeds R integer range");out[i]=(int)centres[i]+1;}return out;
 END_RCPP}
 
-namespace scansect_acc {
+namespace cloudweaver_acc {
 struct Accumulator {
  size_t n;int k;std::vector<float> scores;std::vector<uint32_t> votes;
  Accumulator(size_t points,int classes):n(points),k(classes),scores(points*(size_t)classes,0),votes(points,0){}
 };
 }
-extern "C" SEXP pn_scansect_acc_init(SEXP points_,SEXP classes_){BEGIN_RCPP
+extern "C" SEXP pn_cloudweaver_acc_init(SEXP points_,SEXP classes_){BEGIN_RCPP
  double points=as<double>(points_);int classes=as<int>(classes_);
- if(points<1||points!=std::floor(points)||points>(double)INT_MAX||classes<2||classes>256)stop("Invalid ScanSect accumulator dimensions");
- XPtr<scansect_acc::Accumulator> value(new scansect_acc::Accumulator((size_t)points,classes),true);return value;
+ if(points<1||points!=std::floor(points)||points>(double)INT_MAX||classes<2||classes>256)stop("Invalid cloudweaveR accumulator dimensions");
+ XPtr<cloudweaver_acc::Accumulator> value(new cloudweaver_acc::Accumulator((size_t)points,classes),true);return value;
 END_RCPP}
-extern "C" SEXP pn_scansect_acc_add(SEXP accumulator_,SEXP ids_,SEXP probabilities_){BEGIN_RCPP
- XPtr<scansect_acc::Accumulator> accumulator(accumulator_);IntegerVector ids(ids_);NumericMatrix p(probabilities_);
- if(p.nrow()!=ids.size()||p.ncol()!=accumulator->k)stop("ScanSect accumulator shape mismatch");
+extern "C" SEXP pn_cloudweaver_acc_add(SEXP accumulator_,SEXP ids_,SEXP probabilities_){BEGIN_RCPP
+ XPtr<cloudweaver_acc::Accumulator> accumulator(accumulator_);IntegerVector ids(ids_);NumericMatrix p(probabilities_);
+ if(p.nrow()!=ids.size()||p.ncol()!=accumulator->k)stop("cloudweaveR accumulator shape mismatch");
  for(R_xlen_t i=0;i<ids.size();i++){
-  int id=ids[i]-1;if(id<0||(size_t)id>=accumulator->n)stop("ScanSect accumulator point index is out of range");
-  for(int c=0;c<accumulator->k;c++){double value=p(i,c);if(!std::isfinite(value)||value<0||value>1.00001)stop("Invalid ScanSect class probability");accumulator->scores[(size_t)id*accumulator->k+c]+=(float)value;}
-  if(accumulator->votes[id]==UINT32_MAX)stop("ScanSect vote count overflow");accumulator->votes[id]++;
+  int id=ids[i]-1;if(id<0||(size_t)id>=accumulator->n)stop("cloudweaveR accumulator point index is out of range");
+  for(int c=0;c<accumulator->k;c++){double value=p(i,c);if(!std::isfinite(value)||value<0||value>1.00001)stop("Invalid cloudweaveR class probability");accumulator->scores[(size_t)id*accumulator->k+c]+=(float)value;}
+  if(accumulator->votes[id]==UINT32_MAX)stop("cloudweaveR vote count overflow");accumulator->votes[id]++;
  }
  return wrap(true);
 END_RCPP}
-extern "C" SEXP pn_scansect_acc_uncovered(SEXP accumulator_){BEGIN_RCPP
- XPtr<scansect_acc::Accumulator> accumulator(accumulator_);for(size_t i=0;i<accumulator->n;i++)if(!accumulator->votes[i])return wrap((int)i+1);return R_NilValue;
+extern "C" SEXP pn_cloudweaver_acc_uncovered(SEXP accumulator_){BEGIN_RCPP
+ XPtr<cloudweaver_acc::Accumulator> accumulator(accumulator_);for(size_t i=0;i<accumulator->n;i++)if(!accumulator->votes[i])return wrap((int)i+1);return R_NilValue;
 END_RCPP}
-extern "C" SEXP pn_scansect_acc_finish(SEXP accumulator_,SEXP foliage_class_){BEGIN_RCPP
- XPtr<scansect_acc::Accumulator> accumulator(accumulator_);int foliage=as<int>(foliage_class_);
+extern "C" SEXP pn_cloudweaver_acc_finish(SEXP accumulator_,SEXP foliage_class_){BEGIN_RCPP
+ XPtr<cloudweaver_acc::Accumulator> accumulator(accumulator_);int foliage=as<int>(foliage_class_);
  if(foliage<0||foliage>=accumulator->k)stop("Invalid foliage class index");
  IntegerVector label(accumulator->n);NumericVector confidence(accumulator->n),foliage_probability(accumulator->n);
  uint32_t minimum=UINT32_MAX,maximum=0;long double total=0;
  for(size_t i=0;i<accumulator->n;i++){
-  uint32_t votes=accumulator->votes[i];if(!votes)stop("ScanSect prediction left uncovered voxels");minimum=std::min(minimum,votes);maximum=std::max(maximum,votes);total+=votes;
+  uint32_t votes=accumulator->votes[i];if(!votes)stop("cloudweaveR prediction left uncovered voxels");minimum=std::min(minimum,votes);maximum=std::max(maximum,votes);total+=votes;
   const float* row=accumulator->scores.data()+i*accumulator->k;int best=0;for(int c=1;c<accumulator->k;c++)if(row[c]>row[best])best=c;
   label[i]=best;confidence[i]=row[best]/votes;foliage_probability[i]=row[foliage]/votes;
  }

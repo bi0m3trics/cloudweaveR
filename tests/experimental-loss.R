@@ -1,9 +1,9 @@
-library(cloudweaverR);library(torch)
+library(cloudweaveR);library(torch)
 if (!torch_is_installed()) {
  cat('Torch/Lantern runtime unavailable; experimental loss test skipped\n')
  quit(save='no',status=0L)
 }
-objective<-getFromNamespace('.pointnext_objective','cloudweaverR');lovasz<-getFromNamespace('.pointnext_lovasz','cloudweaverR');ce<-getFromNamespace('.pointnext_loss','cloudweaverR')
+objective<-getFromNamespace('.pointnext_objective','cloudweaveR');lovasz<-getFromNamespace('.pointnext_lovasz','cloudweaveR');ce<-getFromNamespace('.pointnext_loss','cloudweaveR')
 reference<-function(p,y) {
  valid<-y>0;p<-p[valid,,drop=FALSE];y<-y[valid]
  mean(vapply(sort(unique(y)),function(cl){fg<-as.numeric(y==cl);err<-abs(fg-p[,cl]);o<-order(err,decreasing=TRUE);fg<-fg[o];j<-1-(sum(fg)-cumsum(fg))/(sum(fg)+cumsum(1-fg));sum(err[o]*c(j[1],diff(j)))},numeric(1)))

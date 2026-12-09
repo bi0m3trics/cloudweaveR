@@ -1,7 +1,7 @@
 \name{cloudweaver_arbor_parameters}
 \alias{cloudweaver_arbor_parameters}
 \title{Inspect and adjust forest inventory parameters}
-\description{Get the stock Arbor settings plus the CloudWeaver diameter-fitting controls. Distances are in meters. The RANSAC tolerance governs the DBH cross-section fit. Arbor uses its own fitting settings for QSM volume.}
+\description{Get the stock Arbor settings plus the cloudweaveR diameter-fitting controls. Distances are in meters. The RANSAC tolerance governs the DBH cross-section fit. Arbor uses its own fitting settings for QSM volume.}
 \usage{
 cloudweaver_arbor_parameters()
 }

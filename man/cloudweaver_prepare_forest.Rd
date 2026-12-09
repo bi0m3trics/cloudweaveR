@@ -1,7 +1,7 @@
 \name{cloudweaver_prepare_forest}
 \alias{cloudweaver_prepare_forest}
-\title{Prepare forest training blocks from ScanSect cells}
-\description{Import labeled ScanSect cell caches and construct training, validation and held-out test blocks. Validation cells are split from the training set.}
+\title{Prepare forest training blocks from cloudweaveR cells}
+\description{Import labeled cloudweaveR cell caches and construct training, validation and held-out test blocks. Validation cells are split from the training set.}
 \usage{
 cloudweaver_prepare_forest(
     cache_dir,
@@ -18,7 +18,7 @@ cloudweaver_prepare_forest(
 )
 }
 \arguments{
-\item{cache_dir}{ScanSect run directory containing spatial-cell manifests and
+\item{cache_dir}{cloudweaveR run directory containing spatial-cell manifests and
 NPZ cells.}
 \item{output_dir}{New or contract-compatible native crop directory.}
 \item{point_budget}{Number of points budgeted per block.}
@@ -38,7 +38,7 @@ validation. Original test cells remain held out.}
 \value{A list of prepared datasets, class weights, manifests and preparation settings.}
 \examples{
 \dontrun{
-data <- cloudweaver_prepare_forest("scansect-cache", "forest-blocks")
+data <- cloudweaver_prepare_forest("cloudweaver-cache", "forest-blocks")
 }
 }
 \seealso{\code{\link{cloudweaver_train}}, \code{\link{pointnext_dataset}}}

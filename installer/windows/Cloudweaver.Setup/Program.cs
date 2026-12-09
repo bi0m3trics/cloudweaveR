@@ -29,14 +29,14 @@ internal static class Program
         if (String.IsNullOrWhiteSpace(logPath))
         {
             string root = Path.Combine(Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData), "cloudweaverR", "logs");
+                Environment.SpecialFolder.LocalApplicationData), "cloudweaveR", "logs");
             Directory.CreateDirectory(root);
             logPath = Path.Combine(root, "setup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
         }
         try
         {
             log = new StreamWriter(Path.GetFullPath(logPath), false) { AutoFlush = true };
-            Write("cloudweaverR Windows Setup");
+            Write("cloudweaveR Windows Setup");
             Write("Action: " + options.Action);
             string rscript = ResolveRscript(options.Rscript);
             string smi = FindOnPath("nvidia-smi.exe") ?? @"C:\Windows\System32\nvidia-smi.exe";
@@ -119,8 +119,8 @@ internal static class Program
 
     private static string ExtractBootstrap()
     {
-        string output = Path.Combine(Path.GetTempPath(), "cloudweaver-bootstrap-" + Guid.NewGuid().ToString("N") + ".R");
-        using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream("Cloudweaver.Setup.bootstrap.R"))
+        string output = Path.Combine(Path.GetTempPath(), "cloudweaveR-bootstrap-" + Guid.NewGuid().ToString("N") + ".R");
+        using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream("cloudweaveR.Setup.bootstrap.R"))
         using (FileStream target = File.Create(output)) input.CopyTo(target);
         return output;
     }
@@ -146,5 +146,5 @@ internal static class Program
     }
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
     private static void Write(string value) { Console.WriteLine(value); if (log != null) log.WriteLine(value); }
-    private static void Usage() { Console.WriteLine("Cloudweaver-Setup.exe [install|repair|diagnose] [--rscript PATH] [--log PATH]"); }
+    private static void Usage() { Console.WriteLine("cloudweaveR-Setup.exe [install|repair|diagnose] [--rscript PATH] [--log PATH]"); }
 }

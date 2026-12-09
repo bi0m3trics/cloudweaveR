@@ -10,9 +10,13 @@
   features<-sweep(sweep(features,2,schema$center),2,schema$scale,'/')
   ix<-c(seq_len(sizes[i]),rep(1L,N-sizes[i]));x[i,,]<-xyz[ix,,drop=FALSE];f[i,,]<-t(features[ix,,drop=FALSE])
  }
- dev<-model$parameters[[1]]$device;model$eval()
+ model$eval()
+ .predict_packed_batch(model,x,f,sizes)
+}
+.predict_packed_batch <- function(model,x,f,sizes) {
+ dev<-model$parameters[[1]]$device
  p<-with_no_grad({as.array(model(torch_tensor(x,dtype=torch_float(),device=dev),torch_tensor(f,dtype=torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))$cpu())})
- lapply(seq_len(B),function(i)matrix(p[i,seq_len(sizes[i]),,drop=FALSE],nrow=sizes[i],ncol=length(model$config$classes)))
+ lapply(seq_along(sizes),function(i)matrix(p[i,seq_len(sizes[i]),,drop=FALSE],nrow=sizes[i],ncol=length(model$config$classes)))
 }
 predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
  p<-.predict_batch(model,list(list(xyz=as.matrix(xyz),features=as.matrix(features))))[[1]];j<-max.col(p,ties.method='first')
@@ -20,52 +24,54 @@ predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
  if(probabilities)out$probabilities<-p
  out
 }
-.predict_scansect_knn <- function(model,las,point_budget=16384L,grid_step=2,batch_size=1L,coordinates=NULL) {
+.predict_forest_knn <- function(model,las,point_budget=16384L,grid_step=2,batch_size=1L,coordinates=NULL) {
  schema<-model$config$feature_schema;k<-length(model$config$classes);n<-nrow(las@data)
- if(point_budget<256L||point_budget!=as.integer(point_budget)||batch_size<1L||batch_size!=as.integer(batch_size)||!is.finite(grid_step)||grid_step<=0)stop('Invalid ScanSect prediction geometry')
- if(!'hag'%in%names(las@data))stop('ScanSect prediction requires height above ground')
- if(!all(schema$names%in%names(las@data)))stop('ScanSect prediction feature schema is incomplete')
- # ScanSect defines both model position and the first three feature channels in
+ if(point_budget<256L||point_budget!=as.integer(point_budget)||batch_size<1L||batch_size!=as.integer(batch_size)||!is.finite(grid_step)||grid_step<=0)stop('Invalid cloudweaveR prediction geometry')
+ if(!'hag'%in%names(las@data))stop('cloudweaveR prediction requires height above ground')
+ if(!all(schema$names%in%names(las@data)))stop('cloudweaveR prediction feature schema is incomplete')
+ # cloudweaveR defines both model position and the first three feature channels in
  # localized X/Y/HAG space.  Physical elevation Z remains only in the LAS.
  xyz<-coordinates
  if(is.null(xyz)) {
   xyz<-cbind(las@data$X,las@data$Y,las@data$hag)
   xyz<-sweep(xyz,2,apply(xyz,2,min),'-')
  }
- if(!identical(dim(xyz),c(n,3L))||any(!is.finite(xyz)))stop('Invalid ScanSect model coordinates')
- index<-.Call('pn_forest_knn_index',xyz,PACKAGE='cloudweaverR')
- xyz<-.Call('pn_forest_knn_coordinates',index,PACKAGE='cloudweaverR')
- centers<-.Call('pn_scansect_prediction_centers',index,as.double(grid_step),PACKAGE='cloudweaverR')
- accumulator<-.Call('pn_scansect_acc_init',as.double(n),as.integer(k),PACKAGE='cloudweaverR')
- queue<-list();indices<-list();processed<-0L
+ if(!identical(dim(xyz),c(n,3L))||any(!is.finite(xyz)))stop('Invalid cloudweaveR model coordinates')
+ index<-.Call('pn_forest_knn_index',xyz,PACKAGE='cloudweaveR')
+ xyz<-.Call('pn_forest_knn_coordinates',index,PACKAGE='cloudweaveR')
+ centers<-.Call('pn_cloudweaver_prediction_centers',index,as.double(grid_step),PACKAGE='cloudweaveR')
+ accumulator<-.Call('pn_cloudweaver_acc_init',as.double(n),as.integer(k),PACKAGE='cloudweaveR')
+ features<-as.matrix(las@data[,schema$names,with=FALSE])
+ if(ncol(features)!=model$config$in_channels || any(!is.finite(features)))stop('Invalid forest features')
+ model$eval()
+ indices<-list();processed<-0L
  flush<-function() {
-  if(!length(queue))return(invisible(NULL))
-  probabilities<-.predict_batch(model,queue)
-  for(i in seq_along(queue)).Call('pn_scansect_acc_add',accumulator,indices[[i]],probabilities[[i]],PACKAGE='cloudweaverR')
-  processed<<-processed+length(queue);queue<<-list();indices<<-list()
-  if(processed%%100L<batch_size)message('ScanSect KNN prediction: ',processed,' / ',length(centers),' crops')
+  if(!length(indices))return(invisible(NULL))
+  packed<-.Call('pn_pack_forest_crops',xyz,features,indices,as.integer(schema$coordinate_channels),
+                schema$center,schema$scale,PACKAGE='cloudweaveR')
+  probabilities<-.predict_packed_batch(model,packed$x,packed$f,lengths(indices))
+  for(i in seq_along(indices)).Call('pn_cloudweaver_acc_add',accumulator,indices[[i]],probabilities[[i]],PACKAGE='cloudweaveR')
+  processed<<-processed+length(indices);indices<<-list()
+  if(processed%%100L<batch_size)message('cloudweaveR KNN prediction: ',processed,' / ',length(centers),' crops')
   invisible(NULL)
  }
  add_crop<-function(center) {
-  ids<-.Call('pn_forest_knn_query',index,as.integer(center),as.integer(point_budget),PACKAGE='cloudweaverR')
+  ids<-.Call('pn_forest_knn_query',index,as.integer(center),as.integer(point_budget),PACKAGE='cloudweaveR')
   if(length(ids)<point_budget)ids<-c(ids,rep(ids,length.out=point_budget-length(ids)))
-  features<-as.matrix(las@data[ids,schema$names,with=FALSE])
-  centered<-.Call('pn_scansect_center',xyz[ids,,drop=FALSE],PACKAGE='cloudweaverR')
-  queue[[length(queue)+1L]]<<-list(xyz=centered,features=features,centered=TRUE)
   indices[[length(indices)+1L]]<<-ids
-  if(length(queue)>=batch_size)flush()
+  if(length(indices)>=batch_size)flush()
   invisible(NULL)
  }
  for(center in centers)add_crop(center)
  flush()
- # Match ScanSect's direct-coverage guarantee without nearest-neighbor label
+ # Match cloudweaveR's direct-coverage guarantee without nearest-neighbor label
  # propagation.  In normal runs the regular grid already covers every voxel.
  repeat {
-  uncovered<-.Call('pn_scansect_acc_uncovered',accumulator,PACKAGE='cloudweaverR')
+  uncovered<-.Call('pn_cloudweaver_acc_uncovered',accumulator,PACKAGE='cloudweaveR')
   if(is.null(uncovered))break
   add_crop(uncovered);flush()
  }
- result<-.Call('pn_scansect_acc_finish',accumulator,as.integer(match(4L,model$config$classes)-1L),PACKAGE='cloudweaverR')
+ result<-.Call('pn_cloudweaver_acc_finish',accumulator,as.integer(match(4L,model$config$classes)-1L),PACKAGE='cloudweaveR')
  result$label<-model$config$classes[result$label+1L]
  result$crops<-processed;result$grid_centers<-length(centers);result
 }
@@ -74,7 +80,7 @@ predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
 .read_records <- function(con,rows,cols) {v<-readBin(con,'double',n=as.integer(rows*cols),size=8,endian='little');if(length(v)%%cols)stop('truncated spool');matrix(v,ncol=cols,byrow=TRUE)}
 .atomic_rds <- function(x,path){saveRDS(x,paste0(path,'.tmp'));if(!file.rename(paste0(path,'.tmp'),path))stop('manifest commit failed')}
 predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size=20,halo=2,point_budget=4096L,overlap=.25,read_points=65536L,memory_budget_mb=512,probabilities=FALSE,weighting=c('uniform','center'),batch_size=1L,crop_contract=NULL,spatial_votes=1L,spatial_engine=c("batched","reference"),reference_batch_size=2L) {
- clock<-function().Call('pn_clock',PACKAGE='cloudweaverR');started<-clock();timing<-list()
+ clock<-function().Call('pn_clock',PACKAGE='cloudweaveR');started<-clock();timing<-list()
  spatial_engine<-match.arg(spatial_engine)
  if(length(reference_batch_size)!=1L||!is.finite(reference_batch_size)||reference_batch_size<1||reference_batch_size!=as.integer(reference_batch_size))stop('reference_batch_size must be a positive integer')
  weighting<-match.arg(weighting);k<-length(model$config$classes);f<-model$config$in_channels
@@ -151,15 +157,15 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
    names<-paste0('spool_',format(bounds$x,scientific=FALSE,trim=TRUE),'_',format(bounds$y,scientific=FALSE,trim=TRUE),'.bin');names<-sort(setdiff(intersect(names,manifest$tiles),tile))
    seed<-as.integer((crop_contract$seed+strtoi(substr(digest::digest(tile,algo='sha256'),1,7),16))%%2147483647)
    set.seed(seed)
-   context<-.Call('pn_spatial_context',file.path(output_dir,names),as.double(center),as.double(radius),as.integer(crop_contract$context_pool_size),as.integer(f+4L),as.double(seed),PACKAGE='cloudweaverR')
-   if(!nrow(context))context<-.Call('pn_spatial_context',file.path(output_dir,tile),as.double(center),as.double(radius),as.integer(crop_contract$context_pool_size),as.integer(f+4L),as.double(seed),PACKAGE='cloudweaverR')
+   context<-.Call('pn_spatial_context',file.path(output_dir,names),as.double(center),as.double(radius),as.integer(crop_contract$context_pool_size),as.integer(f+4L),as.double(seed),PACKAGE='cloudweaveR')
+   if(!nrow(context))context<-.Call('pn_spatial_context',file.path(output_dir,tile),as.double(center),as.double(radius),as.integer(crop_contract$context_pool_size),as.integer(f+4L),as.double(seed),PACKAGE='cloudweaveR')
    for(vote in seq_len(spatial_votes)) {
     seek(input,0,'start')
     repeat {
      core<-.read_records(input,crop_contract$core_budget,f+4L);if(!nrow(core))break
      crop<-.core_context_rows(core,context,point_budget,crop_contract$context_cell_size)
      queue[[length(queue)+1L]]<-list(rows=crop$rows,weight=rep(1,point_budget),supervise=crop$supervise)
-     if(length(queue)>=batch_size)flush()
+     if(length(indices)>=batch_size)flush()
     }
    }
   }else repeat {
@@ -171,7 +177,7 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
     local<-sweep(rows[,2:3,drop=FALSE],2,colMeans(rows[,2:3,drop=FALSE]));weight<-pmax(.05,1-sqrt(rowSums(local^2))/(sqrt(2)*(tile_size/2+halo)))
    }
    queue[[length(queue)+1L]]<-list(rows=rows,weight=weight)
-   if(length(queue)>=batch_size)flush()
+   if(length(indices)>=batch_size)flush()
    keep<-min(n-1L,as.integer(point_budget*overlap));previous<-if(keep>0)tail(rows,keep)else NULL
   }
   flush();close(input)
@@ -179,16 +185,16 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
  }
  timing$prediction_seconds<-clock()-phase;phase<-clock()
  # Reduction always restarts from zero: committed tile contributions are never double-counted after a crash.
- acc<-file.path(output_dir,'accumulator.bin');.Call('pn_acc_init',acc,as.double(manifest$total),as.integer(k),PACKAGE='cloudweaverR')
+ acc<-file.path(output_dir,'accumulator.bin');.Call('pn_acc_init',acc,as.double(manifest$total),as.integer(k),PACKAGE='cloudweaveR')
  for(tile in manifest$tiles) {
   con<-file(file.path(output_dir,sub('spool_','prediction_',tile,fixed=TRUE)),'rb')
-  repeat{rows<-.read_records(con,read_points,k+2L);if(!nrow(rows))break;.Call('pn_acc_add',acc,as.double(rows[,1]),rows[,2:(k+1),drop=FALSE],as.double(rows[,k+2]),as.double(manifest$total),PACKAGE='cloudweaverR')}
+  repeat{rows<-.read_records(con,read_points,k+2L);if(!nrow(rows))break;.Call('pn_acc_add',acc,as.double(rows[,1]),rows[,2:(k+1),drop=FALSE],as.double(rows[,k+2]),as.double(manifest$total),PACKAGE='cloudweaveR')}
   close(con)
  }
  timing$reduction_seconds<-clock()-phase;phase<-clock()
  output<-file.path(output_dir,'predictions.csv');tmp<-paste0(output,'.tmp');con<-file(tmp,'wt');written<-FALSE;min_coverage<-Inf
  for(start in seq(0,manifest$total-1,by=read_points)) {
-  n<-as.integer(min(read_points,manifest$total-start));rows<-.Call('pn_acc_read',acc,as.double(start),n,as.integer(k),PACKAGE='cloudweaverR')
+  n<-as.integer(min(read_points,manifest$total-start));rows<-.Call('pn_acc_read',acc,as.double(start),n,as.integer(k),PACKAGE='cloudweaveR')
   if(any(rows[,k+1]<=0)||any(rows[,k+2]<1)){close(con);stop('coverage failure: eligible points missing predictions')}
   p<-rows[,seq_len(k),drop=FALSE]/rows[,k+1];j<-max.col(p,ties.method='first');min_coverage<-min(min_coverage,rows[,k+2])
   out<-data.frame(source_id=source_id,point_id=format(start+seq_len(n),scientific=FALSE,trim=TRUE),label=model$config$classes[j],confidence=p[cbind(seq_len(n),j)],coverage=rows[,k+2])
@@ -201,10 +207,10 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
  .atomic_rds(report,file.path(output_dir,'complete.rds'));invisible(report)
 }
 pointnext_las_reader <- function(path,feature_names) {
- info<-.Call('pn_las_info',normalizePath(path,winslash='/'),PACKAGE='cloudweaverR');offset<-0
+ info<-.Call('pn_las_info',normalizePath(path,winslash='/'),PACKAGE='cloudweaveR');offset<-0
  function(n) {
   if(offset>=info$count)return(NULL)
-  b<-.Call('pn_las_read',normalizePath(path,winslash='/'),as.double(offset),as.integer(n),PACKAGE='cloudweaverR');offset<<-offset+nrow(b$xyz)
+  b<-.Call('pn_las_read',normalizePath(path,winslash='/'),as.double(offset),as.integer(n),PACKAGE='cloudweaveR');offset<<-offset+nrow(b$xyz)
   b$attributes$X<-b$xyz[,1];b$attributes$Y<-b$xyz[,2];b$attributes$Z<-b$xyz[,3]
   if(!all(feature_names%in%names(b$attributes)))stop('LAS feature schema unavailable: ',paste(setdiff(feature_names,names(b$attributes)),collapse=', '))
   b$features<-as.matrix(b$attributes[,feature_names,drop=FALSE]);b

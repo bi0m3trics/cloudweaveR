@@ -15,7 +15,7 @@ cloudweaver_model_spec(
 \item{family}{Registered acquisition/model family.}
 \item{epochs}{Requested number of training epochs.}
 \item{seed}{Random seed for reproducible training.}
-\item{feature_preset}{Feature schema name. NULL selects the default for the family.}
+\item{feature_preset}{Feature schema name. NULL selects the scratch-training default for the family. The released WUI checkpoint uses centered XYZ only.}
 \item{intensity}{Intensity encoding contract for WUI presets that use intensity.}
 }
 \value{A specification containing the family, classes, features and training plan.}

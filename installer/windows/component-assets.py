@@ -44,6 +44,7 @@ def main():
     p.add_argument("payload", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--binary", type=Path)
+    p.add_argument("--models-only", action="store_true")
     a = p.parse_args()
     assets = a.out / "assets"
     assets.mkdir(parents=True, exist_ok=True)
@@ -58,6 +59,8 @@ def main():
         return
     for component, dirname in [("runtime", "torch-runtime"), ("dependencies", "R-library"),
                                ("forest_tls_mls", "models/forest_tls_mls"), ("wui_als", "models/wui_als")]:
+        if a.models_only and component in ('runtime','dependencies'):
+            continue
         root = a.payload / dirname
         files = sorted(p for p in root.rglob("*") if p.is_file())
         if not files:

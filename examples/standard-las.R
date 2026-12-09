@@ -1,4 +1,4 @@
-library(cloudweaverR)
+library(cloudweaveR)
 library(lidR)
 
 # Install a matching R torch/LibTorch runtime and native backend first.

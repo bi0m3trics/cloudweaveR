@@ -6,10 +6,11 @@
 view_lidar(x, field = "pred_label", max_points = 100000L)
 }
 \arguments{
-\item{x}{A lidR LAS object or a path to a LAS or LAZ file.}
+\item{x}{A lidR LAS object or a path to a supported point-cloud file.}
 \item{field}{Numeric field to display, such as pred_label, pred_conf, hag or treeID.}
 \item{max_points}{Maximum number of points to display.}
 }
+\note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
 \value{An interactive rgl HTML widget.}
 \examples{
 \dontrun{

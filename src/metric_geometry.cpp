@@ -23,7 +23,7 @@ using Tree = nanoflann::KDTreeSingleIndexAdaptor<
   nanoflann::L2_Simple_Adaptor<double, Cloud>, Cloud, 3, size_t>;
 }
 
-// ScanSect-compatible deterministic metric covariance features. Neighborhoods
+// cloudweaveR deterministic metric covariance features. Neighborhoods
 // include the query, use an inclusive Euclidean radius, and retain the lowest
 // source indices when max_neighbors is reached.
 extern "C" SEXP pn_metric_geometry(

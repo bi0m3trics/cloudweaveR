@@ -26,6 +26,4 @@ The upstream repositories use MIT licenses, but no claim is made that all
 external dependencies share one license. Installed torch/LibTorch licenses
 remain applicable; runtime DLLs are not redistributed in the source tarball.
 
-reference-config.yaml preserves the selected upstream YAML, including its historical performance comments; those comments are not measurements of this R package. Actual measurements are benchmarks/operations-results.csv and docs/validation.md.
-
-No official precomputed parity fixtures or pretrained weights were imported. Tests use independently constructed contract cases and CPU/CUDA agreement. Full tensor-by-tensor upstream forward/weight parity remains unverified.
+The upstream model configuration is recorded in `reference-config.yaml`.

@@ -18,18 +18,27 @@ cw_matches <- function(root, index) {
 }
 
 cw_asset <- function(name, target, source, tag) {
+  previous <- options(timeout = max(7200, getOption("timeout")))
+  on.exit(options(previous), add = TRUE)
+  bundled <- getOption("cloudweaver.setup.assets", "")
+  if (nzchar(bundled) && file.exists(file.path(bundled, name))) source <- bundled
   local <- file.path(source, name)
-  if (file.exists(local)) {
+  if (nzchar(source) && file.exists(local)) {
     if (!file.copy(local, target)) stop("Cannot read ", local)
   } else if (startsWith(source, "https://")) {
-    utils::download.file(paste0(sub("/$", "", source), "/", name), target, mode = "wb")
+    status <- utils::download.file(paste0(sub("/$", "", source), "/", name), target, mode = "wb")
+    if (status != 0L) stop("Mirror download failed: ", name)
   } else if (nzchar(source)) {
     stop("Component missing from offline mirror: ", local)
   } else {
+    public_url <- sprintf("https://github.com/bi0m3trics/cloudweaveR/releases/download/%s/%s",tag,name)
+    downloaded <- tryCatch(suppressWarnings(utils::download.file(public_url,target,mode="wb",quiet=TRUE)) == 0L,
+                           error=function(e)FALSE)
+    if (downloaded) return(invisible(target))
     gh <- Sys.which("gh")
-    if (!nzchar(gh)) stop("For this private release, authenticate GitHub CLI (gh auth login), or supply a component mirror.")
+    if (!nzchar(gh)) stop("Release asset unavailable. Supply the offline assets, an HTTPS mirror, or authenticated GitHub CLI.")
     status <- system2(gh, c("release", "download", tag, "--repo", "bi0m3trics/cloudweaveR",
-                            "--pattern", name, "--output", shQuote(target)))
+                            "--pattern", name, "--clobber", "--output", shQuote(target)))
     if (status != 0L) stop("Could not retrieve ", name, " from release ", tag)
   }
 }
@@ -72,7 +81,11 @@ cw_install_component <- function(index, dest, candidates, source, tag) {
       cw_asset(asset, archive, source, tag)
       if (!identical(unname(tools::sha256sum(archive)), unique(rows$archive_sha)))
         stop("Archive checksum mismatch: ", asset)
-      utils::unzip(archive, files = rows$path, exdir = stage)
+      entries <- utils::unzip(archive,list=TRUE)$Name
+      if (any(grepl("(^/|:|\\\\|(^|/)\\.\\.(/|$))",entries)) ||
+          !setequal(entries[!endsWith(entries,"/")],rows$path))
+        stop("Archive contents differ from the component index: ",asset)
+      utils::unzip(archive,exdir=stage)
     }, finally = unlink(archive))
   }
   if (!all(cw_matches(stage, index))) stop("Verification failed for ", dest)
@@ -88,7 +101,7 @@ cw_install_component <- function(index, dest, candidates, source, tag) {
 }
 
 cw_base <- function() Sys.getenv("CLOUDWEAVER_INSTALL_ROOT",
-                                 file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR"))
+                                 file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR"))
 
 cw_release <- function(directory) {
   cfg <- read.dcf(file.path(directory, "release.dcf"))[1L, ]
@@ -99,24 +112,54 @@ cw_release <- function(directory) {
 }
 
 cw_shared <- function(directory, kind, base, legacy, source) {
+  roots <- unique(c(base, file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR")))
+  previous_shared <- unlist(lapply(roots, function(root)
+    list.dirs(file.path(root, "shared", kind), recursive = FALSE, full.names = TRUE)),
+    use.names = FALSE)
+  legacy <- unique(c(legacy, previous_shared))
   index <- cw_index(directory, kind)
   key <- unname(tools::sha256sum(file.path(directory, paste0(kind, ".tsv"))))
   dest <- file.path(base, "shared", kind, key)
   cw_install_component(index, dest, legacy, source, cw_release(directory)[["Tag"]])
 }
 
-cloudweaver_install_runtime <- function(directory = system.file("windows", package = "cloudweaverR"),
+cloudweaver_install_runtime <- function(directory = system.file("windows", package = "cloudweaveR"),
                                        source = Sys.getenv("CLOUDWEAVER_ASSET_SOURCE"),
-                                       base = cw_base()) {
+                                       base = cw_base(), installed_torch = character()) {
   cfg <- cw_release(directory)
   pkg <- read.dcf(file.path(find.package("torch"), "DESCRIPTION"), fields = "Version")[1L, 1L]
   if (pkg != cfg[["Torch"]]) stop("This runtime requires R torch ", cfg[["Torch"]], ".")
-  versions <- list.dirs(base, recursive = FALSE, full.names = TRUE)
+  versions <- unique(c(list.dirs(base, recursive = FALSE, full.names = TRUE),
+    list.dirs(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR"),
+              recursive = FALSE, full.names = TRUE)))
+  candidates <- unique(c(Sys.getenv("TORCH_HOME"), installed_torch, file.path(.libPaths(), "torch"),
+    file.path(versions, "torch-runtime"),
+    unlist(lapply(unique(c(base, file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR"))),
+      function(root) list.dirs(file.path(root, "shared", "runtime"), recursive = FALSE)))))
+  # A separate process prevents a rejected Lantern DLL from remaining loaded.
+  probe <- tempfile(fileext = ".R")
+  on.exit(unlink(probe), add = TRUE)
+  writeLines(c('args <- commandArgs(TRUE)', 'Sys.setenv(TORCH_HOME=args[1], TORCH_INSTALL="0")',
+    'Sys.unsetenv(c("CLOUDWEAVER_NATIVE_DLL","POINTNEXT_NATIVE_DLL"))',
+    '.libPaths(args[-1])', 'Sys.setenv(R_LIBS=paste(.libPaths(), collapse=.Platform$path.sep))', 'cloudweaveR:::pointnext_native_load()',
+    'x <- cloudweaveR:::pointnext_gpu_check()',
+    'stopifnot(x$proof$forward, x$proof$gradient, x$point_operations, x$convolution_backward)',
+    'message("Verified CUDA ", x$compute_capability, " (", x$kernel_coverage, ")")'), probe)
+  for (candidate in candidates[nzchar(candidates)]) {
+    if (!all(file.exists(file.path(candidate, c("build-version","lib/lantern.dll","lib/torch_cuda.dll"))))) next
+    message("Testing existing R torch runtime: ", candidate)
+    status <- system2(file.path(R.home("bin"), "Rscript.exe"),
+                      c("--vanilla", shQuote(c(probe, candidate, .libPaths()))))
+    if (status == 0L) {
+      runtime <- normalizePath(candidate, winslash = "/")
+      Sys.setenv(TORCH_HOME = runtime)
+      message("Reusing compatible GPU runtime in place: ", runtime)
+      return(invisible(runtime))
+    }
+  }
   runtime <- cw_shared(directory, "runtime", base,
                        c(Sys.getenv("TORCH_HOME"), file.path(versions, "torch-runtime"),
                          list.dirs(file.path(base, "shared", "runtime"), recursive = FALSE)), source)
   Sys.setenv(TORCH_HOME = runtime)
   invisible(runtime)
 }
-
-

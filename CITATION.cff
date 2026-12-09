@@ -1,12 +1,11 @@
 cff-version: 1.2.0
-message: "Please cite this software when using cloudweaverR."
+message: "Please cite this software when using cloudweaveR."
 type: software
-title: "cloudweaverR: native lidar semantic segmentation and tree inventory"
+title: "cloudweaveR: native lidar semantic segmentation and tree inventory"
 authors:
   - family-names: "Sánchez Meador"
     given-names: "Andrew"
-version: 0.3.1
-date-released: 2026-11-19
+version: 0.3.7
 license: MIT
 abstract: "Native R PointNeXt semantics for TLS, MLS and ALS, with Arbor tree instances and measurements for TLS/MLS."
 repository-code: "https://github.com/bi0m3trics/cloudweaveR"

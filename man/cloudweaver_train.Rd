@@ -27,7 +27,7 @@ initialization.}
 \examples{
 \dontrun{
 spec <- cloudweaver_model_spec("forest_tls_mls")
-data <- cloudweaver_prepare_forest("scansect-cache", "forest-blocks")
+data <- cloudweaver_prepare_forest("cloudweaver-cache", "forest-blocks")
 cloudweaver_train(spec, data, "training-run")
 }
 }

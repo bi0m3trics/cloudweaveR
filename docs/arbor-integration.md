@@ -1,13 +1,13 @@
 # TLS/MLS tree inventory
 
-CloudWeaver supplies semantic labels, HAG and semantic probabilities. Unmodified
+cloudweaveR supplies semantic labels, HAG and semantic probabilities. Unmodified
 Arbor supplies seed detection, woody instances and QSM reconstruction. A maintained
-CloudWeaver R adapter uses Arbor's native Orbicular fitter for measured DBH.
+cloudweaveR R adapter uses Arbor's native Orbicular fitter for measured DBH.
 The main deliverables are an attributed LAS/LAZ and a CSV of tree attributes.
 
 ```r
 source("inventory-file.R")
-p <- cloudweaverR::cloudweaver_arbor_parameters()
+p <- cloudweaveR::cloudweaver_arbor_parameters()
 p$qsm$ransac_tolerance <- 0.01 # DBH adapter tolerance cap, meters
 p$qsm$min_measurable_dbh <- 0.01
 p$qsm$min_measurable_radius <- 0.005
@@ -23,7 +23,7 @@ it does not detect internal scan gaps or ensure complete crowns.
 
 ## Pipeline and returned instances
 
-1. CloudWeaver computes raw-file semantics and HAG with the checkpoint's native
+1. cloudweaveR computes raw-file semantics and HAG with the checkpoint's native
    preprocessing. The existing point filter can remove raw points; output order
    and counts match the retained semantic cloud.
 2. A compact Arbor working cloud contains only learned trunk (2) and branch (3)
@@ -37,7 +37,7 @@ it does not detect internal scan gaps or ensure complete crowns.
    meters. Existing woody and directly attached foliage IDs are never reassigned.
    Competing IDs follow the shortest permitted path. Disconnected foliage stays
    0. `foliage_method="nearest"` reproduces the former direct-only behavior.
-5. Arbor reconstructs woody QSMs. CloudWeaver fits measured DBH to trunk points
+5. Arbor reconstructs woody QSMs. cloudweaveR fits measured DBH to trunk points
    at 1.37 m along the native stem from its ground root. This differs from a
    horizontal 1.37 m slice on a leaning tree. Native QSM volume remains native.
 6. Height uses the highest assigned wood/foliage point minus root Z. Crown base
@@ -55,14 +55,14 @@ boundaries. Larger gap/path settings increase the risk of cross-tree attachment.
 
 | Extra field | Source and meaning |
 |---|---|
-| `pred_label` | CloudWeaver's winning semantic class |
-| `pred_conf` | CloudWeaver's averaged probability of the winning class |
-| `hag` | Native CloudWeaver height above ground, meters |
-| `foliage_prob` | CloudWeaver's averaged probability specifically for forest class 4, foliage |
-| `treeID` | Arbor woody ID extended to connected foliage by CloudWeaver; 0 unassigned |
+| `pred_label` | cloudweaveR's winning semantic class |
+| `pred_conf` | cloudweaveR's averaged probability of the winning class |
+| `hag` | Native cloudweaveR height above ground, meters |
+| `foliage_prob` | cloudweaveR's averaged probability specifically for forest class 4, foliage |
+| `treeID` | Arbor woody ID extended to connected foliage by cloudweaveR; 0 unassigned |
 
 `foliage_prob` is **not Arbor's wood/foliage likelihood** and **not confidence in
-the instance assignment**. The current forest checkpoint uses migrated ScanSect
+the instance assignment**. The current forest checkpoint uses migrated cloudweaveR
 2,000-epoch seed-43 weights. Crop votes are averaged on representative points and
 mapped back within their voxels. `pred_conf` and `foliage_prob` can differ: the
 winning class may not be foliage. Neither score is field-calibrated confidence.

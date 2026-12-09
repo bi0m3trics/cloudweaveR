@@ -52,13 +52,13 @@
     input <- sweep(input,2,colMeans(input))
     if(nrow(input)<256L) input <- input[c(seq_len(nrow(input)),rep(1L,256L-nrow(input))),,drop=FALSE]
     prediction <- predict_pointnext(model,input,input,probabilities=FALSE)
-    index <- .Call("pn_forest_knn_index",reps,PACKAGE="cloudweaverR")
-    nearest <- .Call("pn_forest_knn_query_xyz",index,core,1L,PACKAGE="cloudweaverR")
+    index <- .Call("pn_forest_knn_index",reps,PACKAGE="cloudweaveR")
+    nearest <- .Call("pn_forest_knn_query_xyz",index,core,1L,PACKAGE="cloudweaveR")
     labels[rows] <- prediction$label[nearest]
     confidence[rows] <- prediction$confidence[nearest]
   }
   stopifnot(all(labels %in% model$config$classes),all(is.finite(confidence)))
-  las <- lidR::add_lasattribute_manual(las,labels,"pred_label","CloudWeaver semantic class","uchar")
+  las <- lidR::add_lasattribute_manual(las,labels,"pred_label","cloudweaveR semantic class","uchar")
   las <- lidR::add_lasattribute_manual(las,confidence,"pred_conf","Winning-class probability","float")
   if (!is.null(output)) {
     dir.create(dirname(output),recursive=TRUE,showWarnings=FALSE)

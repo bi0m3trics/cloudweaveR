@@ -1,4 +1,4 @@
-# CloudWeaver-owned R adapters for UNMODIFIED upstream Arbor.
+# cloudweaveR-owned R adapters for UNMODIFIED upstream Arbor.
 # See docs/arbor-compatibility.md for the maintained API surface and tests.
 .cw_arbor_api <- function() {
   if(!requireNamespace('arbor',quietly=TRUE))stop('Install Arbor from r-lidar/arbor on GitHub.')

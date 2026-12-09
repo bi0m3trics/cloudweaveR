@@ -177,7 +177,7 @@ train_pointnext <- function(model,training,validation,epochs=100L,lr=.01,min_lr=
    objective$backward();nn_utils_clip_grad_norm_(model$parameters,10);opt$step();losses<-c(losses,as.numeric(objective$detach()$cpu()))
   }
   metrics<-evaluate_pointnext(model,validation,ignore,batch_size=validation_batch_size);score<-unname(metrics$macro[selection_metric]);if(!is.finite(score))stop('validation contains no eligible labels')
-  host_memory<-tryCatch(.Call('pn_memory',PACKAGE='cloudweaverR'),error=function(error)c(working_set=NA_real_,peak_working_set=NA_real_,private_bytes=NA_real_))
+  host_memory<-tryCatch(.Call('pn_memory',PACKAGE='cloudweaveR'),error=function(error)c(working_set=NA_real_,peak_working_set=NA_real_,private_bytes=NA_real_))
   gpu_peak_bytes<-tryCatch(if(cuda_is_available())torch::cuda_memory_stats()$allocated_bytes$all$peak else NA_real_,error=function(error)NA_real_)
   epoch_seconds<-proc.time()[['elapsed']]-epoch_started
   improved<-score>best;if(improved)best<-score

@@ -1,4 +1,4 @@
-useDynLib(cloudweaverR, .registration=TRUE)
+useDynLib(cloudweaveR, .registration=TRUE)
 import(torch)
 importFrom(Rcpp,evalCpp)
 importFrom(stats,runif,rnorm)

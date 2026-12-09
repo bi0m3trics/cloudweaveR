@@ -1,30 +1,32 @@
-# Windows component installer
+# Windows installation and command-line usage
 
-Download and extract the small Windows Setup ZIP for this release. Run
-`Cloudweaver-Setup.exe install` with 64-bit Windows R 4.6.x, a compatible
-NVIDIA driver and the Microsoft Visual C++ x64 runtime. For the private
-repository, authenticate GitHub CLI with repository read access. For offline
-installation, place the component assets in an `assets` folder beside the EXE,
-or set `CLOUDWEAVER_ASSET_SOURCE` to a local folder or an HTTPS mirror.
+Use Windows x64, 64-bit R 4.6.x, a compatible NVIDIA driver and the Microsoft Visual C++ x64 runtime. Install CloudCompare for PTX, PLY, PCD or measurement BINs. Extract the small `cloudweaveR-0.3.7-Windows-Setup.zip` to a writable directory. Setup checks the existing R torch runtime in `TORCH_HOME`, installed R libraries and cloudweaveR caches. It reuses a runtime in place after a matching LibTorch build and live CUDA tests pass. Keep that runtime at its original path. If needed, setup obtains missing runtime components and verifies their SHA-256 checksums.
 
-Setup compares SHA-256 hashes before downloading. The R package installs its
-matched Torch, Lantern and GPU libraries into a shared per-user cache. Setup
-also reuses verified R dependencies, the package and each model independently.
-A default 0.3.3 installation is checked automatically. For a nonstandard
-previous runtime, set `TORCH_HOME` to its location. Setup validates CUDA
-forward and backward operations and both model families before writing
-`activate.R`. In a fresh R session run:
+Setup looks for each missing archive in a sibling `assets` folder, then in the local directory or HTTPS mirror specified by `CLOUDWEAVER_ASSET_SOURCE`. With no override it uses the tagged GitHub release. For example, set `$env:CLOUDWEAVER_ASSET_SOURCE = "D:/cloudweaveR/assets"` in PowerShell before setup. An explicit source must contain every missing archive. For disconnected installation, extract the optional offline ZIP with its complete assets folder.
 
-```r
-source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaverR", "0.3.4", "activate.R"))
+The native DLL includes Ampere targets 8.0 and 8.6, Ada 8.9, and Blackwell 10.0, 10.3 and 12.0. Setup tests the selected CUDA device with point operations and convolution backpropagation. A compatible NVIDIA driver is required.
+
+ In PowerShell, change to the extracted directory and run:
+
+```powershell
+.\cloudweaveR-Setup.exe install
 ```
 
-## Building a release
+Setup verifies the files, installs the package and models, and exercises GPU forward and backward operations. Its final message identifies the activation script. To classify a forest or airborne scan from the extracted directory:
 
-Use `build-installer.ps1 -PreparedPayload <tested-payload>` to package an existing
-validated runtime, dependency set and model pair, or pass -ForestCheckpoint
-and -WuiCheckpoint in a configured maintainer build environment. Building uses
-Python 3.11+ standard library, Windows R build tools and the .NET Framework
-compiler. End users need only R and the runtime prerequisites above.
-Use a new release version for changed code or model weights. Publish the setup
-ZIP and all files under assets/ to the release tag in release.dcf.
+```powershell
+Rscript.exe .\segment-files.R --mls="D:/lidar/forest.laz" --output="D:/results/forest"
+Rscript.exe .\segment-files.R --als="D:/lidar/airborne.las" --output="D:/results/airborne"
+```
+
+In a fresh R session:
+
+```r
+source(file.path(Sys.getenv("LOCALAPPDATA"),"cloudweaveR","0.3.7","activate.R"))
+root <- Sys.getenv("CLOUDWEAVER_HOME")
+fit <- cloudweaver_inventory_file("D:/lidar/forest.laz",file.path(root,"models","forest_tls_mls","best.pt"),
+                                  "D:/results/inventory",write_cloudcompare=TRUE)
+print(fit$paths)
+```
+
+For a custom installation set `CLOUDWEAVER_INSTALL_ROOT` before setup and use the activation path printed by the installer. The training and architecture guides accompany the setup and are installed under the package's guides directory (`system.file("guides",package="cloudweaveR")`).

@@ -1,7 +1,7 @@
 \name{cloudweaver_inventory_las}
 \alias{cloudweaver_inventory_las}
 \title{Measure trees from a classified forest cloud}
-\description{Arbor assigns woody points to trees. CloudWeaver extends each woody instance into connected foliage. Height uses the highest assigned point. Crown base uses the lowest attached foliage as a proxy. Plot and edge exclusions apply to the accepted tree list.}
+\description{Arbor assigns woody points to trees. cloudweaveR extends each woody instance into connected foliage. Height uses the highest assigned point. Crown base uses the lowest attached foliage as a proxy. Plot and edge exclusions apply to the accepted tree list.}
 \usage{
 cloudweaver_inventory_las(las,arbor_params=NULL,plot_center=NULL,
     plot_radius=11.28,buffer=10,edge_buffer=buffer,dbh_height=1.37,
@@ -27,7 +27,7 @@ cloudweaver_inventory_las(las,arbor_params=NULL,plot_center=NULL,
 \item{foliage_max_path}{Maximum accumulated foliage-to-wood path distance, meters.}
 }
 \details{Trunk and branch points enter Arbor Pathfinder. Connected foliage extends fixed woody IDs. The DBH adapter fits a trunk cross-section at breast height (default 1.37 meters). QSM cylinders supply volume. Inspect the audit for excluded trees and fit warnings.}
-\value{A list containing the attributed LAS, accepted trees, the full audit, reconstruction results and settings. treeID identifies the combined wood and foliage instance. foliage_prob is the CloudWeaver class-4 probability.}
+\value{A list containing the attributed LAS, accepted trees, the full audit, reconstruction results and settings. treeID identifies the combined wood and foliage instance. foliage_prob is the cloudweaveR class-4 probability.}
 \examples{
 \dontrun{
 r <- cloudweaver_inventory_las(lidR::readLAS("forest_semantic.laz"), edge_buffer = 1)

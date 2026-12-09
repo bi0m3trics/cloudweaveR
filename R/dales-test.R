@@ -56,7 +56,7 @@ cloudweaver_prepare_dales_test <- function(
       xyz <- as.matrix(d[, c("X", "Y", "Z"), with = FALSE])
       neighborhoods <- .Call(
         "pn_dales_crop_indices", xyz, xyz[centers, 1:2, drop = FALSE],
-        as.double(crop_radius), PACKAGE = "cloudweaverR"
+        as.double(crop_radius), PACKAGE = "cloudweaveR"
       )
       for (crop_index in seq_along(neighborhoods)) {
         selected <- neighborhoods[[crop_index]]

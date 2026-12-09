@@ -1,7 +1,7 @@
 .reg_xyz <- function(las) as.matrix(las@data[, c("X", "Y", "Z"), with = FALSE])
 
-.reg_index <- function(x) .Call("pn_forest_knn_index", x, PACKAGE = "cloudweaverR")
-.reg_nn <- function(index, x) .Call("pn_forest_knn_query_xyz", index, x, 1L, PACKAGE = "cloudweaverR")
+.reg_index <- function(x) .Call("pn_forest_knn_index", x, PACKAGE = "cloudweaveR")
+.reg_nn <- function(index, x) .Call("pn_forest_knn_query_xyz", index, x, 1L, PACKAGE = "cloudweaveR")
 
 .reg_move <- function(x, pose) sweep(x %*% t(pose[1:3, 1:3]), 2, pose[1:3, 4], "+")
 
@@ -48,7 +48,7 @@
   pose <- initial
   if (coarse) pose <- .reg_coarse(x, y, index, distance)
   normals <- .Call("pn_metric_geometry", y, max(0.5, 4 * voxel), 3L, 32L, 1L,
-                   PACKAGE = "cloudweaverR")
+                   PACKAGE = "cloudweaveR")
   radii <- sort(unique(c(distance, max(distance/3, 2*voxel), max(0.15, 4*voxel), max(.05, 2*voxel))), decreasing = TRUE)
   for (radius in radii) for (iteration in seq_len(12)) {
     p <- .reg_move(x, pose)
@@ -128,7 +128,7 @@
     xy <- flat(x)
     idx <- .reg_index(xy)
     t(vapply(seq_len(nrow(x)), function(i) {
-      near <- .Call("pn_forest_knn_query",idx,i,k+1L,PACKAGE="cloudweaverR")
+      near <- .Call("pn_forest_knn_query",idx,i,k+1L,PACKAGE="cloudweaveR")
       sort(sqrt(rowSums(sweep(xy[near,,drop=FALSE],2,xy[i,])^2)))[-1]
     }, numeric(k)))
   }
@@ -168,7 +168,7 @@
 
 
 .reg_read <- function(path) {
-  las <- lidR::readLAS(path)
+  las <- .cw_read_cloud(path)
   if (is.null(las) || nrow(las@data) < 20) stop("Too few readable points in ", path)
   las
 }
@@ -198,8 +198,9 @@
 .reg_run <- function(reference, tobealigned, output, semantic, model, device,
                      distance, voxel, min_overlap, ...) {
   if (!all(vapply(list(reference, tobealigned), function(x)
-    is.character(x) && length(x)==1L && !is.na(x) && grepl("[.]la[sz]$", x, ignore.case=TRUE), logical(1))))
-    stop("Provide two LAS/LAZ paths.")
+    is.character(x) && length(x)==1L && !is.na(x) && nzchar(x), logical(1))))
+    stop("Provide two point-cloud paths.")
+  .cw_input_ext(c(reference,tobealigned))
   files <- normalizePath(c(reference, tobealigned), winslash="/", mustWork=TRUE)
   if (files[1] == files[2]) stop("The two scans must be distinct.")
   if (is.null(output)) output <- paste0(tools::file_path_sans_ext(files[2]), "_registered.laz")

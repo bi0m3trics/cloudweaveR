@@ -35,8 +35,5 @@ tests/checkpoints/
 *.zip
 *.tar.gz
 *.part[0-9][0-9][0-9]
-benchmarks/cloud-*
-benchmarks/optimized-*
-benchmarks/real-*
 
-/tools/rlas-integration/*.tar.gz
+/site-work/

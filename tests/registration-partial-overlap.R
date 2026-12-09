@@ -40,7 +40,7 @@ if (all(vapply(c("lidR", "data.table", "sf"), requireNamespace, logical(1), quie
       lidR::writeLAS(las,files[i])
     }
     for (mode in c("geometry","semantic")) {
-      register <- if (mode=="geometry") cloudweaverR::register_tls_scans else cloudweaverR::register_tls_scans_semantic
+      register <- if (mode=="geometry") cloudweaveR::register_tls_scans else cloudweaveR::register_tls_scans_semantic
       result <- register(files[1],files[2],output=file.path(directory,paste0(mode,".laz")))
       if (mode=="semantic") {
         merged <- lidR::readLAS(result$output)

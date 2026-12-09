@@ -5,7 +5,7 @@
 pointnext_dales_classes <- function() data.frame(code=0:8,name=c('unknown','ground','vegetation','cars','trucks','power_lines','fences','poles','buildings'))
 pointnext_geometry <- function(xyz,k=20L,threads=8L) {
  xyz<-as.matrix(xyz);storage.mode(xyz)<-'double'
- .Call('pn_dales_geometry',xyz,as.integer(k),as.integer(threads),PACKAGE='cloudweaverR')
+ .Call('pn_dales_geometry',xyz,as.integer(k),as.integer(threads),PACKAGE='cloudweaveR')
 }
 pointnext_convert_dales <- function(input_root,output_dir,scale=1e-5,splits=c('train','test')) {
  dir.create(output_dir,recursive=TRUE,showWarnings=FALSE);all<-list()
@@ -20,7 +20,7 @@ pointnext_convert_dales <- function(input_root,output_dir,scale=1e-5,splits=c('t
     info<-readRDS(meta);if(!identical(info$stamp,stamp))stop('Conversion source/config changed: ',file)
    }else {
     tmp<-paste0(dest,'.tmp.las');t<-proc.time()[['elapsed']]
-    stats<-.Call('pn_dales_convert',file,tmp,as.double(scale),PACKAGE='cloudweaverR')
+    stats<-.Call('pn_dales_convert',file,tmp,as.double(scale),PACKAGE='cloudweaveR')
     source_sha256<-digest::digest(file=file,algo='sha256')
     if(!file.rename(tmp,dest))stop('LAS conversion commit failed: ',dest)
     info<-list(stamp=stamp,source_sha256=source_sha256,output=normalizePath(dest,winslash='/'),stats=stats,seconds=proc.time()[['elapsed']]-t)
@@ -67,7 +67,7 @@ pointnext_dales_features <- function(converted_dir,output_dir,ground_method=c('c
    xyz<-as.matrix(las@data[,c('X','Y','Z'),with=FALSE])
    if(hag_method=='raster_tin') {
     if(!requireNamespace('terra',quietly=TRUE))stop('terra required for raster TIN HAG')
-    ids<-.Call('pn_dales_ground_grid',xyz,estimated,as.double(ground_grid),PACKAGE='cloudweaverR')
+    ids<-.Call('pn_dales_ground_grid',xyz,estimated,as.double(ground_grid),PACKAGE='cloudweaveR')
     terrain_points<-lidR::LAS(data.frame(X=xyz[ids,1],Y=xyz[ids,2],Z=xyz[ids,3],Classification=2L),check=FALSE)
     terrain_points[['Z scale factor']]<-las[['Z scale factor']]
     r<-terrain_resolution
@@ -112,7 +112,7 @@ pointnext_dales_features <- function(converted_dir,output_dir,ground_method=c('c
    qa<-list(ground_points=sum(estimated),ground_precision=if(sum(estimated))sum(estimated&truth)/sum(estimated)else NA_real_,ground_recall=if(sum(truth))sum(estimated&truth)/sum(truth)else NA_real_,hag_range=hag_stats$range,hag_below_minus_half_meter=hag_stats$below_minus_half,hag_quantiles=hag_stats$quantiles,anisotropy_range=range(geom[,'Anisotropy']),normal_valid_fraction=mean(geom[,'NormalValid']>0),geometry_support=support_name,geometry_support_quantiles=stats::quantile(geom[,support_name],c(.01,.5,.99,1)),intensity_contract=feature_schema$intensity,semantic_counts=table(factor(semantic,levels=0:8)))
    tmp<-paste0(dest,'.tmp.',output_format);write_start<-proc.time()[['elapsed']];lidR::writeLAS(las,tmp,index=FALSE)
    if(!file.rename(tmp,dest))stop('Feature output commit failed')
-   info<-list(stamp=stamp,output=normalizePath(dest,winslash='/'),points=nrow(las@data),host_memory=.Call('pn_memory',PACKAGE='cloudweaverR'),qa=qa,timing=list(ground=ground_seconds,hag=hag_seconds,geometry=geometry_seconds,write=proc.time()[['elapsed']]-write_start,total=proc.time()[['elapsed']]-start))
+   info<-list(stamp=stamp,output=normalizePath(dest,winslash='/'),points=nrow(las@data),host_memory=.Call('pn_memory',PACKAGE='cloudweaveR'),qa=qa,timing=list(ground=ground_seconds,hag=hag_seconds,geometry=geometry_seconds,write=proc.time()[['elapsed']]-write_start,total=proc.time()[['elapsed']]-start))
    .atomic_rds(info,meta);rm(las,geom,xyz);gc()
   }
   outputs[[length(outputs)+1L]]<-data.frame(split=row$split,tile=row$tile,points=info$points,path=info$output,seconds=info$timing$total,ground_precision=info$qa$ground_precision,ground_recall=info$qa$ground_recall)
@@ -168,7 +168,7 @@ pointnext_prepare_dales <- function(feature_dir,output_dir,point_budget=4096L,cr
     center_ids<-vapply(labels,function(label){pool<-pools[[as.character(label)]];pool[sample.int(length(pool),1)]},integer(1));rm(pools)
    }else center_ids<-eligible[sample.int(length(eligible),crops_per_tile,replace=length(eligible)<crops_per_tile)]
    centers<-xyz[center_ids,1:2,drop=FALSE]
-   neighborhoods<-.Call('pn_dales_crop_indices',xyz,centers,as.double(crop_radius),PACKAGE='cloudweaverR')
+   neighborhoods<-.Call('pn_dales_crop_indices',xyz,centers,as.double(crop_radius),PACKAGE='cloudweaveR')
    blocks<-character();sample_counts<-rep(0,8)
    for(j in seq_along(neighborhoods)) {
     ix<-neighborhoods[[j]];if(length(ix)<256)next

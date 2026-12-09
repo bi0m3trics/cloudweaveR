@@ -1,5 +1,5 @@
-# Native import and crop preparation for frozen ScanSect spatial-cell caches.
-# This keeps Python out of cloudweaverR while preserving the established
+# Native import and crop preparation for frozen cloudweaveR spatial-cell caches.
+# This keeps Python out of cloudweaveR while preserving the established
 # seven-class feature and held-out-cell contracts.
 
 .cloudweaver_read_npy <- function(path) {
@@ -76,7 +76,7 @@
   array(values, dim = rev(shape))
 }
 
-.cloudweaver_read_scansect_cell <- function(
+.cloudweaver_read_forest_cell <- function(
     path, schema = cloudweaver_forest_schema(), threads = 8L
 ) {
   folder <- tempfile("cloudweaver-npz-")
@@ -86,7 +86,7 @@
   extracted <- utils::unzip(path, files = required, exdir = folder)
   if (length(extracted) != length(required) ||
       !all(file.exists(file.path(folder, required)))) {
-    stop("ScanSect cell is missing required arrays: ", path, call. = FALSE)
+    stop("cloudweaveR cell is missing required arrays: ", path, call. = FALSE)
   }
   xyz <- .cloudweaver_read_npy(file.path(folder, "xyz.npy"))
   hag <- .cloudweaver_read_npy(file.path(folder, "hag.npy"))
@@ -96,7 +96,7 @@
   if (ncol(xyz) != 3L || ncol(eigen) != 3L || length(hag) != n ||
       length(labels) != n || any(!labels %in% 0:6) ||
       any(!is.finite(xyz)) || any(!is.finite(hag)) || any(!is.finite(eigen))) {
-    stop("Invalid ScanSect spatial-cell arrays: ", path, call. = FALSE)
+    stop("Invalid cloudweaveR spatial-cell arrays: ", path, call. = FALSE)
   }
   if (identical(schema$feature_preset, "eigen12")) {
     geometry <- cloudweaver_forest_geometry(
@@ -143,9 +143,9 @@
   )
 }
 
-#' Import frozen ScanSect cells as native training datasets
+#' Import frozen cloudweaveR cells as native training datasets
 #'
-#' @param cache_dir ScanSect run directory containing `spatial_cells`.
+#' @param cache_dir cloudweaveR run directory containing `spatial_cells`.
 #' @param output_dir New native crop-cache directory.
 #' @param point_budget Fixed points per model crop.
 #' @param train_crops_per_cell,validation_crops_per_cell,test_crops_per_cell
@@ -188,7 +188,7 @@ cloudweaver_prepare_forest <- function(
   manifests <- list.files(
     file.path(cache_dir, "spatial_cells"), "_cells[.]json$", full.names = TRUE
   )
-  if (!length(manifests)) stop("No ScanSect cell manifests found.", call. = FALSE)
+  if (!length(manifests)) stop("No cloudweaveR cell manifests found.", call. = FALSE)
   rows <- do.call(rbind, lapply(manifests, function(path) {
     value <- jsonlite::fromJSON(path, simplifyVector = FALSE)
     do.call(rbind, lapply(value$cells, function(cell) data.frame(
@@ -202,7 +202,7 @@ cloudweaver_prepare_forest <- function(
     )))
   }))
   if (anyDuplicated(rows$file) || any(!file.exists(rows$file))) {
-    stop("ScanSect manifests contain duplicate or missing cells.", call. = FALSE)
+    stop("cloudweaveR manifests contain duplicate or missing cells.", call. = FALSE)
   }
   train_ids <- which(rows$original_split == "train")
   test_ids <- which(rows$original_split == "test")
@@ -259,7 +259,7 @@ cloudweaver_prepare_forest <- function(
     paths <- file.path(folder, sprintf("crop-%03d.rds", seq_len(number)))
     if (!all(file.exists(paths))) {
       set.seed(seed + index)
-      cell <- .cloudweaver_read_scansect_cell(row$file, schema, threads)
+      cell <- .cloudweaver_read_forest_cell(row$file, schema, threads)
       for (crop_index in seq_len(number)) {
         block <- .cloudweaver_forest_crop(
           cell, point_budget, crop_radius, identical(row$partition, "train")
@@ -324,14 +324,14 @@ cloudweaver_prepare_forest <- function(
   force(code)
 }
 
-.cloudweaver_scansect_labels <- function(path) {
+.cloudweaver_forest_labels <- function(path) {
   folder <- tempfile("cloudweaver-labels-")
   dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE, force = TRUE), add = TRUE)
   utils::unzip(path, files = "y.npy", exdir = folder)
   labels <- as.integer(.cloudweaver_read_npy(file.path(folder, "y.npy")))
   if (!length(labels) || any(!labels %in% 0:6)) {
-    stop("ScanSect cell contains invalid forest labels: ", path, call. = FALSE)
+    stop("cloudweaveR cell contains invalid forest labels: ", path, call. = FALSE)
   }
   labels
 }
@@ -342,7 +342,7 @@ cloudweaver_prepare_forest <- function(
 ) {
   if (!length(paths)) stop("Dynamic forest partition contains no cells.")
   metadata <- lapply(paths, function(path) {
-    labels <- .cloudweaver_scansect_labels(path)
+    labels <- .cloudweaver_forest_labels(path)
     pools <- lapply(5:6, function(value) which(labels == value))
     list(
       points = length(labels), labels = labels, minority = pools,
@@ -372,7 +372,7 @@ cloudweaver_prepare_forest <- function(
       partition = partition, epoch = 0L, cache = new.env(parent = emptyenv())
     ),
     signature = list(
-      version = 1L, mode = "scansect_dynamic_knn_3d",
+      version = 1L, mode = .cloudweaver_dynamic_forest_signature_mode(),
       paths = vapply(paths, digest::digest, character(1L), file = TRUE, algo = "sha256"),
       length = as.integer(length), point_budget = as.integer(point_budget),
       seed = as.integer(seed), branch_center_probability = branch_center_probability,
@@ -403,16 +403,16 @@ cloudweaver_prepare_forest <- function(
     } else sample.int(meta$points, 1L)
     key <- as.character(cell_index)
     if (!exists(key, spec$cache, inherits = FALSE)) {
-      cell <- .cloudweaver_read_scansect_cell(
+      cell <- .cloudweaver_read_forest_cell(
         spec$paths[[cell_index]], dataset$feature_schema, threads = 1L
       )
-      cell$knn <- .Call("pn_forest_knn_index", cell$xyz, PACKAGE = "cloudweaverR")
+      cell$knn <- .Call("pn_forest_knn_index", cell$xyz, PACKAGE = "cloudweaveR")
       assign(key, cell, spec$cache)
     }
     cell <- get(key, spec$cache, inherits = FALSE)
     selected <- .Call(
       "pn_forest_knn_query", cell$knn, as.integer(center),
-      as.integer(dataset$point_budget), PACKAGE = "cloudweaverR"
+      as.integer(dataset$point_budget), PACKAGE = "cloudweaveR"
     )
     if (length(selected) < dataset$point_budget) {
       selected <- c(selected, selected[sample.int(
@@ -428,21 +428,21 @@ cloudweaver_prepare_forest <- function(
   })
 }
 
-#' Prepare ScanSect-compatible dynamic forest crops
+#' Prepare cloudweaveR dynamic forest crops
 #'
-#' Reproduces the successful ScanSect training geometry: fresh deterministic
+#' Reproduces the successful cloudweaveR training geometry: fresh deterministic
 #' 3-D k-nearest-neighbor crops every epoch, point-centered minority sampling,
 #' and spatially disjoint validation cells. No crop bank is frozen to disk.
 #'
-#' @param cache_dir ScanSect run directory containing `spatial_cells/train`.
+#' @param cache_dir cloudweaveR run directory containing `spatial_cells/train`.
 #' @param validation_fraction Fraction of training cells withheld when the
-#'   ScanSect cache has no `spatial_cells/test` partition. Existing test cells
+#'   cloudweaveR cache has no `spatial_cells/test` partition. Existing test cells
 #'   are preferred so the native run preserves the original spatial split.
 #' @param point_budget Points per 3-D kNN crop.
 #' @param train_crops_per_epoch Fresh training crops drawn each epoch.
 #' @param validation_crops_per_cell Fixed validation crops per held-out cell.
 #' @param branch_center_probability Probability of centering a training crop on
-#'   ScanSect minority classes 5 or 6 (the historical argument name is retained).
+#'   cloudweaveR minority classes 5 or 6 (the historical argument name is retained).
 #' @param minority_cell_multiplier Sampling multiplier for cells containing
 #'   at least 0.1 percent minority points.
 #' @param seed Reproducibility seed.
@@ -456,7 +456,7 @@ cloudweaver_prepare_forest_dynamic <- function(
   paths <- sort(list.files(
     file.path(cache_dir, "spatial_cells", "train"), "[.]npz$", full.names = TRUE
   ))
-  if (length(paths) < 2L) stop("At least two ScanSect training cells are required.")
+  if (length(paths) < 2L) stop("At least two cloudweaveR training cells are required.")
   if (!is.finite(validation_fraction) || validation_fraction <= 0 ||
       validation_fraction >= 1 || point_budget < 256L ||
       train_crops_per_epoch < 1L || validation_crops_per_cell < 1L ||
@@ -495,7 +495,7 @@ cloudweaver_prepare_forest_dynamic <- function(
   raw <- (1 - beta) / pmax(1 - beta^counts, 1e-12)
   weights <- pmin(raw / mean(raw), 5)
   list(
-    version = 1L, mode = "scansect_dynamic_knn_3d",
+    version = 1L, mode = "cloudweaver_dynamic_knn_3d",
     datasets = list(train = train, validation = validation),
     class_counts = counts, class_weights = weights,
     train_cells = train_paths, validation_cells = validation_paths

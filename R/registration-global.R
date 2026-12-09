@@ -9,7 +9,7 @@
     x <- x[abs(x[,1])<40 & abs(x[,2])<40 & abs(x[,3])<25,,drop=FALSE]
     x <- .reg_sample(x,.12,500000L)
     if (nrow(x)<20) stop("Too few points in the common-scale search window.")
-    g <- .Call("pn_metric_geometry",x,.55,5L,32L,2L,PACKAGE="cloudweaverR")
+    g <- .Call("pn_metric_geometry",x,.55,5L,32L,2L,PACKAGE="cloudweaveR")
     keep <- g[,"GeometryValid"]==1 & abs(g[,"Nz"])<.45 &
       g[,"Sphericity"] < .2*(1-g[,"Linearity"])
     if (sum(keep,na.rm=TRUE)>=max(20L,.015*nrow(x))) return(x[which(keep),,drop=FALSE])

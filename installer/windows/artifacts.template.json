@@ -1,6 +1,6 @@
 {
-  "product": "cloudweaverR Windows Setup",
-  "package": "cloudweaverR",
+  "product": "cloudweaveR Windows Setup",
+  "package": "cloudweaveR",
   "version": "0.3.1",
   "offline": true,
   "r_series": "4.6",

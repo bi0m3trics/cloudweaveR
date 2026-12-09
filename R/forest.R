@@ -1,8 +1,8 @@
-# Native ScanSect-compatible forest geometric predictors.
+# Native cloudweaveR forest geometric predictors.
 
 #' Compute deterministic metric covariance predictors
 #'
-#' This is the native R/C++ implementation of the ScanSect forest feature
+#' This is the native R/C++ implementation of the cloudweaveR forest feature
 #' contract. Neighborhoods include the query point, use an inclusive metric
 #' radius, and retain the lowest source indices when capped.
 #'
@@ -45,7 +45,7 @@ cloudweaver_forest_geometry <- function(
     min_neighbors,
     max_neighbors,
     threads,
-    PACKAGE = "cloudweaverR"
+    PACKAGE = "cloudweaveR"
   )
 }
 

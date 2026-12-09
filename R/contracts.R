@@ -29,7 +29,7 @@
   schema
 }
 
-#' List the supported cloudweaverR model families
+#' List the supported cloudweaveR model families
 #'
 #' @return A data frame describing the production model families.
 #' @export
@@ -40,7 +40,7 @@ cloudweaver_model_families <- function() {
     classes = c(7L, 8L),
     predictors = c(7L, 13L),
     description = c(
-      "Forest semantic classes migrated from ScanSect",
+      "Forest semantic classes migrated from cloudweaveR",
       "Wildland-urban interface ALS semantics; trained on DALES"
     ),
     stringsAsFactors = FALSE
@@ -105,12 +105,12 @@ cloudweaver_wui_schema <- function(
   structure(schema, class = c("cloudweaver_feature_schema", "list"))
 }
 
-#' ScanSect-compatible native forest predictor schema
+#' cloudweaveR native forest predictor schema
 #'
 #' @param radius Metric covariance-neighborhood radius in meters.
 #' @param min_neighbors Minimum points required for valid eigenfeatures.
 #' @param max_neighbors Deterministic maximum neighborhood size.
-#' @param preset `"eigen7"` reproduces the frozen ScanSect predictors;
+#' @param preset `"eigen7"` reproduces the frozen cloudweaveR predictors;
 #'   `"eigen12"` adds planarity, sphericity, and oriented normals.
 #' @return A schema list suitable for a native PointNeXt-S checkpoint.
 cloudweaver_forest_schema <- function(
@@ -168,7 +168,7 @@ cloudweaver_forest_schema <- function(
   )
 }
 
-#' Define a cloudweaverR training/model contract
+#' Define a cloudweaveR training/model contract
 #'
 #' @param family Either `forest_tls_mls` or `wui_als`.
 #' @param epochs Planned training epochs. The initial qualification default is
@@ -298,7 +298,7 @@ cloudweaver_model_spec <- function(
       version = 1L,
       family = family,
       architecture = "PointNeXt-S",
-      runtime = "R torch + LibTorch + cloudweaverR C++/CUDA",
+      runtime = "R torch + LibTorch + cloudweaveR C++/CUDA",
       python_required = FALSE,
       classes = classes,
       feature_preset = feature_preset,

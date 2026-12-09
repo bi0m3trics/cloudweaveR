@@ -1,6 +1,6 @@
 # Stock Arbor compatibility and maintained R adapters
 
-CloudWeaver 0.3.1 uses **unmodified Arbor 1.1.5**, installed from
+cloudweaveR 0.3.1 uses **unmodified Arbor 1.1.5**, installed from
 https://github.com/r-lidar/arbor at commit
 `a2b487f4a23236a42eec50cb6583a5eae15593ed`. It does not require a fork, patched
 DLL, `assignInNamespace()`, or modifications to the user's Arbor installation.
@@ -8,29 +8,29 @@ DLL, `assignInNamespace()`, or modifications to the user's Arbor installation.
 includes its binary and corresponding GPL source. Historical 0.3.0 patches are
 not applied or bundled in the current deployment.
 
-## What CloudWeaver maintains
+## What cloudweaveR maintains
 
-| CloudWeaver function | Upstream dependency | Contract to recheck after an Arbor update |
+| cloudweaveR function | Upstream dependency | Contract to recheck after an Arbor update |
 |---|---|---|
 | `.cw_arbor_api()` | Public exports and internal `fit_circloid_cpp()` | Fitter arguments `x, from, to, tolerance, complexity`; fit result names and units |
 | `.cw_arbor_passages()` | `arbor::segment_semantic()` | Produces passage counts, preserves point order and row identifiers |
-| `.cw_arbor_native_params()` | `arbor_parameters_default` and native QSF | Removes the CloudWeaver-only DBH tolerance before native calls |
+| `.cw_arbor_native_params()` | `arbor_parameters_default` and native QSF | Removes the cloudweaveR-only DBH tolerance before native calls |
 | `.cw_arbor_dbh()` | `arbor::qsm_dbh()` and internal `fit_circloid_cpp()` | Breast-height position/normal; radius, coverage and inlier fields |
 | `.cw_inventory_instances()` | `find_seeds()`, `segment_instance()`, `transfer_attributes()` | `treeID`, foliage/UserData conventions, point order and ID mapping |
 | `cloudweaver_inventory_las()` | `qsf()`, `qsf_log()`, `qsm_volume()` | Cylinder topology, root, status codes and native volume units |
 
 The adapters are in `R/arbor-adapters.R`; inventory policy is in
 `R/forest-inventory.R` and `R/inventory-quality.R`. They replace the integration
-steps inside CloudWeaver, not Arbor's global namespace. The internal fitter is
+steps inside cloudweaveR, not Arbor's global namespace. The internal fitter is
 the most likely compatibility boundary to break. Runtime checks stop on an
 unexpected fitter signature. Semantic passage/row checks also fail explicitly.
 
 ## Passage accumulation without a custom Arbor build
 
 Stock Arbor exposes passage accumulation through `segment_semantic()`, rather
-than a public passage-only function. CloudWeaver calls it on a compact cloud of
-**CloudWeaver-labeled trunk/branch points plus synthetic ground support**. Arbor's
-temporary wood/foliage classification is then discarded and the CloudWeaver
+than a public passage-only function. cloudweaveR calls it on a compact cloud of
+**cloudweaveR-labeled trunk/branch points plus synthetic ground support**. Arbor's
+temporary wood/foliage classification is then discarded and the cloudweaveR
 mask restored before seed detection and woody instance segmentation. Foliage
 canopy points never enter this Pathfinder working cloud. This uses more work
 than a passage-only upstream API, but leaves Arbor unmodified. Native progress
@@ -39,7 +39,7 @@ passage calculation, not a replacement of the exported semantic labels.
 
 ## Diameter tolerance: exact scope
 
-`cloudweaver_arbor_parameters()$qsm$ransac_tolerance` is a **CloudWeaver DBH
+`cloudweaver_arbor_parameters()$qsm$ransac_tolerance` is a **cloudweaveR DBH
 adapter control**, in meters (default 0.01). It is passed to stock Arbor's
 native Orbicular cross-section fitter. It does not reach the hard-coded fitting
 tolerance inside native QSM reconstruction. Changing all native QSM fits would

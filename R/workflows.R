@@ -43,6 +43,31 @@ cloudweaver_train <- function(
     stop("spec must be returned by cloudweaver_model_spec().", call. = FALSE)
   }
   datasets <- .cloudweaver_prepared_datasets(prepared)
+  if (is.null(init_checkpoint)) {
+    model <- cloudweaver_build_model(spec, device)
+  } else {
+    model <- load_pointnext(init_checkpoint, device = device)
+    if (!identical(model$config$family, spec$family) ||
+        !identical(model$config$classes, unname(spec$classes))) {
+      stop("Initialization checkpoint family or classes differ from the requested specification.")
+    }
+    schema <- model$config$feature_schema
+    spec$feature_schema <- schema
+    model$config$training_plan <- spec$training
+    for (split in c("train","validation")) {
+      provided <- datasets[[split]]$feature_schema
+      if (is.null(provided)) next
+      # Historical forest manifests spell the same metric units differently.
+      if (!is.null(provided$units) &&
+          identical(gsub("metres","meters",provided$units,fixed=TRUE),
+                    gsub("metres","meters",schema$units,fixed=TRUE))) provided$units <- schema$units
+      if (!identical(provided,schema))
+        stop(split," dataset feature schema differs from the initialization checkpoint. Prepare columns in checkpoint order: ",
+             paste(schema$names,collapse=", "))
+      datasets[[split]]$feature_schema <- schema
+    }
+  }
+
   output_dir <- normalizePath(output_dir, winslash = "/", mustWork = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   checkpoint_dir <- file.path(output_dir, "checkpoints")
@@ -59,23 +84,6 @@ cloudweaver_train <- function(
     }
   } else {
     .atomic_rds(run_contract, contract_path)
-  }
-
-  model <- if (is.null(init_checkpoint)) {
-    cloudweaver_build_model(spec, device)
-  } else {
-    initialized <- load_pointnext(init_checkpoint, device = device)
-    if (!identical(initialized$config$family, spec$family) ||
-        !identical(initialized$config$classes, unname(spec$classes)) ||
-        !identical(initialized$config$feature_schema, spec$feature_schema)) {
-      stop(
-        "Initialization checkpoint family, classes, or feature schema differs ",
-        "from the requested specification.",
-        call. = FALSE
-      )
-    }
-    initialized$config$training_plan <- spec$training
-    initialized
   }
 
   defaults <- list(
@@ -167,9 +175,7 @@ cloudweaver_predict <- function(
   input <- vapply(
     input, normalizePath, character(1L), winslash = "/", mustWork = TRUE
   )
-  if (any(!grepl("[.]la[sz]$", input, ignore.case = TRUE))) {
-    stop("Every input must have a .las or .laz extension.", call. = FALSE)
-  }
+  .cw_input_ext(input)
   if (is.character(model) && length(model) == 1L) {
     model <- cloudweaver_load_model(model, device = device)
   }
@@ -183,7 +189,8 @@ cloudweaver_predict <- function(
 
   for (index in seq_along(input)) {
     source <- input[[index]]
-    extension <- paste0(".", tools::file_ext(source))
+    ext <- .cw_input_ext(source)
+    extension <- if (ext %in% c("las","laz")) paste0(".",ext) else ".laz"
     stem <- tools::file_path_sans_ext(basename(source))
     output <- file.path(output_dir, paste0(stem, suffix, extension))
     if (file.exists(output)) {

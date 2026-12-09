@@ -3,7 +3,7 @@ test_that('valid measured DBH survives a flagged QSM while edge exclusion remain
     in_aoi=TRUE,edge_tree=c(FALSE,TRUE,FALSE,FALSE),context_edge=FALSE,small_tree=FALSE,
     height_m=5,dbh_source=c('Orbicular trunk cross-section','Orbicular trunk cross-section',
       'allometry','Orbicular trunk cross-section'),dbh_m=c(.12,.08,.03,.009),crown_base_m=1)
-  r<-cloudweaverR:::.cw_inventory_quality(a,2,.01)
+  r<-cloudweaveR:::.cw_inventory_quality(a,2,.01)
   expect_identical(r$included,c(TRUE,FALSE,FALSE,FALSE))
   expect_true(is.na(r$volume_m3[1]))
   expect_equal(r$qsm_volume_m3[1],.1)

@@ -3,11 +3,11 @@
 .cw_connect_foliage <- function(xyz,ids,distance,voxel,gap,max_path,verbose=FALSE) {
   if(!length(ids)||!any(ids>0L)||!any(ids==0L))return(list(ids=ids,distance=distance))
   sampled<-cloudweaver_voxel_sample(xyz,voxel_size=voxel,origin=c(0,0,0))
-  if(verbose)message('[CloudWeaver] Connected foliage: ',length(sampled$representative),
+  if(verbose)message('[cloudweaveR] Connected foliage: ',length(sampled$representative),
     ' voxels; gap <= ',gap,' m; path <= ',max_path,' m')
   graph<-.Call('pn_foliage_graph',xyz,sampled$map,sampled$representative,
     as.integer(ids),as.double(distance),as.double(voxel),as.double(gap),
-    as.double(max_path),PACKAGE='cloudweaverR')
+    as.double(max_path),PACKAGE='cloudweaveR')
   # Bound temporary allocations for full-resolution TLS clouds.
   filled<-0L
   for(start in seq.int(1L,length(ids),by=1000000L)) {
@@ -24,7 +24,7 @@
     distance[rows[keep]]<-path[keep]
     filled<-filled+sum(keep)
   }
-  if(verbose)message('[CloudWeaver] Attached ',filled,' additional foliage points; ',
+  if(verbose)message('[cloudweaveR] Attached ',filled,' additional foliage points; ',
     sum(ids==0L),' remain unassigned')
   list(ids=ids,distance=distance)
 }

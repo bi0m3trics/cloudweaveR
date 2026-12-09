@@ -1,9 +1,9 @@
-library(cloudweaverR);library(torch)
+library(cloudweaveR);library(torch)
 if (!torch_is_installed()) {
  cat('Torch/Lantern runtime unavailable; loss test skipped\n')
  quit(save='no',status=0L)
 }
-lossfun<-getFromNamespace('.pointnext_loss','cloudweaverR')
+lossfun<-getFromNamespace('.pointnext_loss','cloudweaveR')
 for(device in c('cpu',if(cuda_is_available())'cuda')) {
  x<-torch_zeros(c(1,2,3),device=device,requires_grad=TRUE)
  target<-torch_tensor(matrix(c(-100L,1L,2L),nrow=1),dtype=torch_long(),device=device)

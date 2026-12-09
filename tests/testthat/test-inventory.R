@@ -5,7 +5,7 @@ inventory_dependencies <- function() {
 
 test_that('native parameters stay open and unknown controls fail', {
   inventory_dependencies()
-  normalize<-getFromNamespace('.cw_inventory_params','cloudweaverR')
+  normalize<-getFromNamespace('.cw_inventory_params','cloudweaveR')
   p<-normalize(list(qsm=list(ransac_tolerance=.02),seed=list(slice_at=c(.5,.7,.9))))
   expect_equal(p$qsm$ransac_tolerance,.02)
   expect_equal(p$seed$slice_at,c(.5,.7,.9))
@@ -38,7 +38,7 @@ test_that('native working ground uses HAG and excludes coarse woody debris', {
   las@data$pred_label<-c(2L,3L,5L,4L);las@data$hag<-c(5,7,8,6)
   las@data$Classification<-rep(2L,4)
   before<-data.table::copy(las@data)
-  work<-getFromNamespace('.cw_inventory_work','cloudweaverR')(las,rep(TRUE,4))
+  work<-getFromNamespace('.cw_inventory_work','cloudweaveR')(las,rep(TRUE,4))
   expect_identical(las@data,before)
   expect_equal(work$cw_row[work$cw_row>0],c(1L,2L))
   expect_true(all(work$Z[work$cw_row==0]==5))

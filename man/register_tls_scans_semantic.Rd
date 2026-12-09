@@ -7,8 +7,8 @@ register_tls_scans_semantic(reference, tobealigned, model=NULL, output=NULL,
     device="cuda", python=NULL, ...)
 }
 \arguments{
-\item{reference}{Fixed reference LAS or LAZ file.}
-\item{tobealigned}{Moving LAS or LAZ file.}
+\item{reference}{Fixed reference point-cloud file.}
+\item{tobealigned}{Moving point-cloud file.}
 \item{model}{Native checkpoint path or loaded model. For semantic registration,
 omit the model when both inputs already have forest pred_label and hag fields.}
 \item{output}{New LAS or LAZ path. Defaults beside the segmented or moving input.}
@@ -16,6 +16,7 @@ omit the model when both inputs already have forest pred_label and hag fields.}
 \item{python}{Unused compatibility argument. Registration runs in R and C++.}
 \item{...}{Named inference options for cloudweaver_segment(), including threads, batch_size and max_points.}
 }
+\note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
 \value{For raw scans the merged file retains pred_label, pred_conf, hag, and foliage_prob. Unpredicted rows carry 255 for the class and -9999 for floating-point fields. Preclassified scans retain their shared semantic fields. An invisible list with output and report paths. PointSourceID identifies the reference (1) and moving station (2).}
 \examples{
 \dontrun{

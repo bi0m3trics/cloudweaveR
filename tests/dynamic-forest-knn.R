@@ -1,30 +1,30 @@
-library(cloudweaverR)
+library(cloudweaveR)
 
 if (is.loaded("pn_forest_knn_index")) {
   xyz <- rbind(
     c(0, 0, 0), c(1, 0, 0), c(0, 2, 0), c(0, 0, 3), c(8, 8, 8)
   )
-  index <- .Call("pn_forest_knn_index", xyz, PACKAGE = "cloudweaverR")
+  index <- .Call("pn_forest_knn_index", xyz, PACKAGE = "cloudweaveR")
   by_row <- .Call(
-    "pn_forest_knn_query", index, 1L, 4L, PACKAGE = "cloudweaverR"
+    "pn_forest_knn_query", index, 1L, 4L, PACKAGE = "cloudweaveR"
   )
   by_xyz <- .Call(
     "pn_forest_knn_query_xyz", index, c(0, 0, 0), 4L,
-    PACKAGE = "cloudweaverR"
+    PACKAGE = "cloudweaveR"
   )
   stopifnot(
     identical(by_row, 1:4),
     identical(by_xyz, 1:4),
     identical(
       .Call("pn_forest_knn_query", index, 5L, 2L,
-            PACKAGE = "cloudweaverR"),
+            PACKAGE = "cloudweaveR"),
       c(5L, 4L)
     ),
     identical(
       .Call(
-        "pn_scansect_voxel_lookup", c(0.1, 1.1), c(0.1, 1.1),
+        "pn_cloudweaver_voxel_lookup", c(0.1, 1.1), c(0.1, 1.1),
         c(0.1, 1.1), c(0, 7), c(0, 0, 0), c(2, 2, 2), 1,
-        PACKAGE = "cloudweaverR"
+        PACKAGE = "cloudweaveR"
       ),
       1:2
     )

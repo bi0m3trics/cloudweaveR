@@ -1,7 +1,7 @@
 # End-to-end MLS/TLS preprocessing, publication, Arbor interoperability, and
 # forestry summaries.
 
-#' Apply the ScanSect isolated-voxel definition
+#' Apply the cloudweaveR isolated-voxel definition
 #'
 #' @param las A `lidR::LAS` object.
 #' @param resolution Voxel width in meters.
@@ -15,7 +15,7 @@ cloudweaver_isolated_voxel_filter <- function(
   xyz <- as.matrix(las@data[, c("X", "Y", "Z"), with = FALSE])
   result <- .Call(
     "pn_ivf_keep", xyz, as.double(resolution), as.integer(max_neighbors),
-    PACKAGE = "cloudweaverR"
+    PACKAGE = "cloudweaveR"
   )
   if (!any(result$keep)) stop("IVF removed every point.", call. = FALSE)
   filtered <- las[result$keep]
@@ -106,7 +106,7 @@ cloudweaver_preprocess_forest <- function(
   message("forest preprocessing input: ", input)
   message("forest preprocessing stage: ", normalizePath(stage_dir, winslash = "/", mustWork = FALSE))
   message("forest preprocessing destination: ", output)
-  las <- lidR::readLAS(input)
+  las <- .cw_read_cloud(input)
   if (lidR::is.empty(las)) stop("Input LAS is empty.")
   ivf <- spec$feature_schema$preprocessing$isolated_voxel
   las <- cloudweaver_isolated_voxel_filter(las, ivf$resolution, ivf$max_neighbors)
@@ -188,6 +188,7 @@ cloudweaver_forest_metrics <- function(las, output_csv = NULL) {
 #' @param output_dir New workflow output directory.
 #' @param device Torch device.
 #' @param stage_dir Writable staging directory, preferably on fast local disk.
+#' @param write_semantic Also export a classified cloud when producing forest instances.
 #' @param instances Apply the Arbor instance bridge for forest checkpoints.
 #' @param overwrite Replace completed outputs transactionally.
 #' @param threads Native/lidR worker count.
@@ -202,7 +203,8 @@ cloudweaver_process <- function(
     instances = FALSE,
     overwrite = FALSE,
     threads = 8L,
-    ...
+    ...,
+    write_semantic = FALSE
 ) {
   if (is.character(model) && length(model) == 1L) {
     model <- cloudweaver_load_model(model, device = device)
@@ -210,18 +212,20 @@ cloudweaver_process <- function(
   family <- model$config$family
   if (!family %in% c("forest_tls_mls", "wui_als")) stop("Checkpoint family is missing or unsupported.")
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+  stopifnot(is.logical(write_semantic),length(write_semantic)==1L,!is.na(write_semantic))
   records <- vector("list", length(input))
   for (index in seq_along(input)) {
     source <- normalizePath(input[[index]], winslash = "/", mustWork = TRUE)
     stem <- tools::file_path_sans_ext(basename(source))
-    extension <- paste0(".", tolower(tools::file_ext(source)))
+    ext <- .cw_input_ext(source)
+    extension <- if (ext %in% c("las","laz")) paste0(".",ext) else ".laz"
     classified <- file.path(output_dir, paste0(stem, "_classified", extension))
     work <- file.path(output_dir, paste0(stem, "_work"))
     prediction_source <- source
-    # The ScanSect voxel path performs its own complete raw preparation once.
+    # The cloudweaveR voxel path performs its own complete raw preparation once.
     # Pre-filtering here changes the IVF grid origin and candidate population.
     if (identical(family, "forest_tls_mls") &&
-        !.cloudweaver_scansect_voxel_contract(model$config$voxel_contract)) {
+        !.cloudweaver_forest_voxel_contract(model$config$voxel_contract)) {
       prepared_dir <- file.path(output_dir, "prepared")
       dir.create(prepared_dir, recursive = TRUE, showWarnings = FALSE)
       prediction_source <- file.path(prepared_dir, paste0(stem, "_prepared", extension))
@@ -240,9 +244,10 @@ cloudweaver_process <- function(
         )
       }
     }
-    las <- lidR::readLAS(prediction_source)
-    if (file.exists(classified) && !overwrite) stop("Output exists: ", classified)
-    if (file.exists(classified) && overwrite) unlink(classified)
+    las <- .cw_read_cloud(prediction_source)
+    if (family == 'forest_tls_mls' && isTRUE(instances) && !write_semantic) classified <- NULL
+    if (!is.null(classified) && file.exists(classified) && !overwrite) stop("Output exists: ", classified)
+    if (!is.null(classified) && file.exists(classified) && overwrite) unlink(classified)
     segment_args <- c(
       list(las = las, model = model, output = classified, work_dir = work,
            threads = threads),
@@ -267,7 +272,7 @@ cloudweaver_process <- function(
     records[[index]] <- data.frame(
       family = family,
       input = source,
-      classified = normalizePath(classified, winslash = "/"),
+      classified = if(is.null(classified)) NA_character_ else normalizePath(classified,winslash="/"),
       instances = instance_path,
       tree_metrics = metrics_path,
       points = nrow(result@data),

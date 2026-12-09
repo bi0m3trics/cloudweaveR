@@ -9,7 +9,7 @@
   manifests <- list.files(
     file.path(cache_dir, "spatial_cells"), "_cells[.]json$", full.names = TRUE
   )
-  if (!length(manifests)) stop("No ScanSect cell manifests found.", call. = FALSE)
+  if (!length(manifests)) stop("No cloudweaveR cell manifests found.", call. = FALSE)
   rows <- do.call(rbind, lapply(manifests, function(path) {
     value <- jsonlite::fromJSON(path, simplifyVector = FALSE)
     do.call(rbind, lapply(value$cells, function(cell) data.frame(
@@ -20,7 +20,7 @@
     )))
   }))
   if (anyDuplicated(rows$file) || any(!file.exists(rows$file))) {
-    stop("ScanSect manifests contain duplicate or missing cells.", call. = FALSE)
+    stop("cloudweaveR manifests contain duplicate or missing cells.", call. = FALSE)
   }
   rows$plot <- tolower(tools::file_path_sans_ext(basename(rows$source)))
   rows$cell <- paste(rows$plot, rows$cell_x, rows$cell_y, sep = "::")
@@ -110,7 +110,7 @@
 #' to exactly one validation fold; the original cell-level train/test labels are
 #' deliberately ignored because they do not isolate plots.
 #'
-#' @param cache_dir ScanSect cache containing `spatial_cells` manifests.
+#' @param cache_dir cloudweaveR cache containing `spatial_cells` manifests.
 #' @param output_dir New or resumable preparation directory.
 #' @param feature_preset `"eigen7"` or expanded `"eigen12"` geometry.
 #' @param folds Number of grouped source-plot folds.
@@ -175,7 +175,7 @@ cloudweaver_prepare_forest_cv <- function(
     rare <- file.path(folder, sprintf("rare-%02d.rds", seq_len(rare_crops_per_cell)))
     paths <- c(reference, validation, rare)
     if (!all(file.exists(paths))) {
-      cell <- .cloudweaver_read_scansect_cell(row$file, schema, threads)
+      cell <- .cloudweaver_read_forest_cell(row$file, schema, threads)
       write_block <- function(block, path) {
         block$site <- row$plot
         block$cell <- row$cell

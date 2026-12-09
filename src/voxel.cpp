@@ -49,11 +49,11 @@ extern "C" SEXP pn_voxel_sample(SEXP points,SEXP size,SEXP offset) {
  END_RCPP
 }
 
-// Reproduce the frozen ScanSect forest voxel cache: X/Y/HAG coordinates are
+// Reproduce the frozen cloudweaveR forest voxel cache: X/Y/HAG coordinates are
 // localized to the source minima in float32, keys use floor(local / width +
 // 1e-6), the first source row occupies each voxel, and representatives are
 // returned in globally sorted key order.
-extern "C" SEXP pn_scansect_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
+extern "C" SEXP pn_cloudweaver_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
  BEGIN_RCPP
  Rcpp::NumericVector x(x_),y(y_),hag(hag_);const R_xlen_t n=x.size();
  float width=(float)Rcpp::as<double>(size_);
@@ -63,7 +63,7 @@ extern "C" SEXP pn_scansect_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
  for(R_xlen_t i=0;i<n;i++){
   if(i%65536==0)Rcpp::checkUserInterrupt();double value[3]={x[i],y[i],hag[i]};
   for(int c=0;c<3;c++){
-   if(!std::isfinite(value[c]))Rcpp::stop("ScanSect voxel coordinates must be finite");
+   if(!std::isfinite(value[c]))Rcpp::stop("cloudweaveR voxel coordinates must be finite");
    origin[c]=std::min(origin[c],value[c]);maximum[c]=std::max(maximum[c],value[c]);
   }
  }
@@ -71,16 +71,16 @@ extern "C" SEXP pn_scansect_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
  for(int c=0;c<3;c++){
   double cells=std::floor((maximum[c]-origin[c])/(double)width+1e-6)+1;
   if(!std::isfinite(cells)||cells<1||cells>(double)UINT64_MAX)
-   Rcpp::stop("ScanSect voxel dimensions exceed uint64 range");
+   Rcpp::stop("cloudweaveR voxel dimensions exceed uint64 range");
   dims[c]=(uint64_t)cells;
-  if(dims[c]&&space>UINT64_MAX/dims[c])Rcpp::stop("ScanSect voxel key space exceeds uint64 range");
+  if(dims[c]&&space>UINT64_MAX/dims[c])Rcpp::stop("cloudweaveR voxel key space exceeds uint64 range");
   space*=dims[c];
  }
  auto key_at=[&](R_xlen_t i){
   double source[3]={x[i],y[i],hag[i]};uint64_t q[3];
   for(int c=0;c<3;c++){
    float local=(float)(source[c]-origin[c]);double cell=std::floor(local/width+1e-6f);
-   if(cell<0||cell>=(double)dims[c])Rcpp::stop("Coordinate falls outside computed ScanSect voxel grid");
+   if(cell<0||cell>=(double)dims[c])Rcpp::stop("Coordinate falls outside computed cloudweaveR voxel grid");
    q[c]=(uint64_t)cell;
   }
   return (q[0]*dims[1]+q[1])*dims[2]+q[2];
@@ -93,7 +93,7 @@ extern "C" SEXP pn_scansect_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
  std::vector<std::pair<uint64_t,R_xlen_t>> ordered;ordered.reserve(table.size());
  for(const auto& item:table)ordered.push_back(item);
  std::sort(ordered.begin(),ordered.end(),[](const auto& a,const auto& b){return a.first<b.first;});
- if(ordered.size()>(size_t)INT_MAX)Rcpp::stop("ScanSect voxel count exceeds R integer indexing");
+ if(ordered.size()>(size_t)INT_MAX)Rcpp::stop("cloudweaveR voxel count exceeds R integer indexing");
  Rcpp::IntegerVector representatives(ordered.size());Rcpp::NumericVector keys(ordered.size());
  for(size_t i=0;i<ordered.size();i++){
   keys[i]=(double)ordered[i].first;representatives[i]=(int)ordered[i].second+1;
@@ -102,7 +102,7 @@ extern "C" SEXP pn_scansect_voxel_sample(SEXP x_,SEXP y_,SEXP hag_,SEXP size_) {
  Rcpp::IntegerVector mapping(n);double max_distance=0;
  for(R_xlen_t i=0;i<n;i++){
   if(i%65536==0)Rcpp::checkUserInterrupt();auto found=table.find(key_at(i));
-  if(found==table.end())Rcpp::stop("Internal ScanSect voxel mapping failure");
+  if(found==table.end())Rcpp::stop("Internal cloudweaveR voxel mapping failure");
   int id=(int)found->second;mapping[i]=id+1;R_xlen_t rep=ordered[id].second;
   double dx=x[i]-x[rep],dy=y[i]-y[rep],dz=hag[i]-hag[rep];
   max_distance=std::max(max_distance,std::sqrt(dx*dx+dy*dy+dz*dz));
@@ -160,30 +160,30 @@ extern "C" SEXP pn_ivf_keep(SEXP points,SEXP size,SEXP maximum_neighbors) {
  END_RCPP
 }
 
-// Map source coordinates to a ScanSect cache's sorted uint64 voxel keys.  The
+// Map source coordinates to a cloudweaveR cache's sorted uint64 voxel keys.  The
 // float32 localization and epsilon deliberately mirror pointnext_pipeline.py.
-extern "C" SEXP pn_scansect_voxel_lookup(
+extern "C" SEXP pn_cloudweaver_voxel_lookup(
  SEXP x_,SEXP y_,SEXP z_,SEXP keys_,SEXP origin_,SEXP dims_,SEXP size_){BEGIN_RCPP
  Rcpp::NumericVector x(x_),y(y_),z(z_),keys(keys_),origin(origin_),dims(dims_);
  const R_xlen_t n=x.size(),m=keys.size();float width=(float)Rcpp::as<double>(size_);
  if(y.size()!=n||z.size()!=n||m<1||origin.size()!=3||dims.size()!=3||!std::isfinite(width)||width<=0)
-  Rcpp::stop("Invalid ScanSect voxel lookup inputs");
+  Rcpp::stop("Invalid cloudweaveR voxel lookup inputs");
  uint64_t shape[3];for(int c=0;c<3;c++){
-  if(!std::isfinite(origin[c])||!std::isfinite(dims[c])||dims[c]<1||dims[c]!=std::floor(dims[c]))Rcpp::stop("Invalid ScanSect voxel grid");
+  if(!std::isfinite(origin[c])||!std::isfinite(dims[c])||dims[c]<1||dims[c]!=std::floor(dims[c]))Rcpp::stop("Invalid cloudweaveR voxel grid");
   shape[c]=(uint64_t)dims[c];
  }
  Rcpp::IntegerVector out(n);const double* begin=REAL(keys),*end=begin+m;
  for(R_xlen_t i=0;i<n;i++){
   if(i%65536==0)Rcpp::checkUserInterrupt();double source[3]={x[i],y[i],z[i]};uint64_t q[3];
   for(int c=0;c<3;c++){
-   if(!std::isfinite(source[c]))Rcpp::stop("Nonfinite source coordinate in ScanSect voxel lookup");
+   if(!std::isfinite(source[c]))Rcpp::stop("Nonfinite source coordinate in cloudweaveR voxel lookup");
    float local=(float)(source[c]-origin[c]);double cell=std::floor(local/width+1e-6f);
-   if(cell<0||cell>=(double)shape[c])Rcpp::stop("Source coordinate falls outside ScanSect voxel grid");
+   if(cell<0||cell>=(double)shape[c])Rcpp::stop("Source coordinate falls outside cloudweaveR voxel grid");
    q[c]=(uint64_t)cell;
   }
   uint64_t encoded=(q[0]*shape[1]+q[1])*shape[2]+q[2];
   const double* found=std::lower_bound(begin,end,(double)encoded);
-  if(found==end||*found!=(double)encoded)Rcpp::stop("Source point did not match an occupied ScanSect voxel");
+  if(found==end||*found!=(double)encoded)Rcpp::stop("Source point did not match an occupied cloudweaveR voxel");
   out[i]=(int)(found-begin)+1;
  }
  return out;

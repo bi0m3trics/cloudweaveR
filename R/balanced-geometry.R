@@ -4,7 +4,7 @@ pointnext_geometry_balanced <- function(xyz,queries=xyz,neighborhood=1,cell_size
  if(length(neighborhood)==1L)neighborhood<-rep(neighborhood,3)
  if(length(neighborhood)!=3L||any(!is.finite(neighborhood))||any(neighborhood<=0)||length(cell_size)!=1L||!is.finite(cell_size)||cell_size<=0||any(cell_size>neighborhood)||length(origin)!=3L||any(!is.finite(origin))||length(threads)!=1L||!is.finite(threads)||threads<1||threads!=as.integer(threads))stop('Invalid physical neighborhood, weighting cell, origin or threads')
  storage.mode(xyz)<-'double';storage.mode(queries)<-'double'
- .Call('pn_balanced_geometry',xyz,queries,as.double(neighborhood),as.double(cell_size),as.double(origin),as.integer(threads),PACKAGE='cloudweaverR')
+ .Call('pn_balanced_geometry',xyz,queries,as.double(neighborhood),as.double(cell_size),as.double(origin),as.integer(threads),PACKAGE='cloudweaveR')
 }
 pointnext_shape_schema <- function(neighborhood=1,cell_size=.2,origin=c(0,0,0)) {
  if(length(neighborhood)==1L)neighborhood<-rep(neighborhood,3)

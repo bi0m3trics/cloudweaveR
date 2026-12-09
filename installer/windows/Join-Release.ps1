@@ -46,4 +46,4 @@ if((Get-Item -LiteralPath $temporary).Length -ne $record.bytes -or
 }
 Move-Item -LiteralPath $temporary -Destination $destination
 Write-Host "Verified archive: $destination"
-Write-Host 'Extract it, keep payload beside Cloudweaver-Setup.exe, then run the installer.'
+Write-Host 'Extract it, keep payload beside cloudweaveR-Setup.exe, then run the installer.'

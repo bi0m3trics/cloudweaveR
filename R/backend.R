@@ -1,7 +1,7 @@
 .cloudweaver_native_path <- function() {
  path<-Sys.getenv('CLOUDWEAVER_NATIVE_DLL')
  if(!nzchar(path))path<-Sys.getenv('POINTNEXT_NATIVE_DLL')
- if(!nzchar(path))path<-system.file('native','win-x64','pointnext_native.dll',package='cloudweaverR')
+ if(!nzchar(path))path<-system.file('native','win-x64','pointnext_native.dll',package='cloudweaveR')
  path
 }
 pointnext_native_load <- function(path = NULL) {
@@ -15,7 +15,7 @@ pointnext_native_load <- function(path = NULL) {
  }
  lib <- file.path(torch::torch_install_path(),'lib')
  if(.Platform$OS.type=='windows') Sys.setenv(PATH=paste(normalizePath(lib,winslash='/'),Sys.getenv('PATH'),sep=';'))
- .Call('pn_load', normalizePath(path, winslash='/'), PACKAGE='cloudweaverR')
+ .Call('pn_load', normalizePath(path, winslash='/'), PACKAGE='cloudweaveR')
  .cloudweaver_backend_state$path<-normalizePath(path,winslash='/')
  invisible(TRUE)
 }
@@ -49,10 +49,10 @@ pointnext_gpu_check<-function(device='cuda') {
   conv(features)$square()$mean()$backward();torch::cuda_synchronize()
   stopifnot(all(is.finite(as.array(features$grad))))
   list(device=device,compute_capability=paste(properties[1],properties[2],sep='.'),kernel_coverage=coverage,cuda_runtime=properties[3],cuda_driver_api=properties[4],proof=proof,point_operations=TRUE,convolution_backward=TRUE,manifest=manifest)
- },error=function(e)stop('cloudweaverR GPU check failed: ',conditionMessage(e),'\nUse pointnext_backend_info() for the installed runtime and compiled targets. Install a compatible NVIDIA driver and the matching R torch/LibTorch stack; do not copy arbitrary CUDA DLLs. CPU prediction remains available with device="cpu".',call.=FALSE))
+ },error=function(e)stop('cloudweaveR GPU check failed: ',conditionMessage(e),'\nUse pointnext_backend_info() for the installed runtime and compiled targets. Install a compatible NVIDIA driver and the matching R torch/LibTorch stack; do not copy arbitrary CUDA DLLs. CPU prediction remains available with device="cpu".',call.=FALSE))
  result
 }
-.pn <- function(op,a,b=a,c=a,d=a,k=0L,r=0) .Call('pn_call',as.integer(op),a,b,c,d,as.integer(k),as.double(r),PACKAGE='cloudweaverR')
+.pn <- function(op,a,b=a,c=a,d=a,k=0L,r=0) .Call('pn_call',as.integer(op),a,b,c,d,as.integer(k),as.double(r),PACKAGE='cloudweaveR')
 pointnext_proof <- function(device='cuda') {
  x <- torch::torch_randn(c(2,17),device=device,requires_grad=TRUE)
  y <- .pn(0L,x); y$sum()$backward()

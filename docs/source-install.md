@@ -1,6 +1,6 @@
 # Source installation
 
-Ordinary Windows users can use the offline release without compilers. Source
+Ordinary Windows users can use the small Windows installer or optional offline ZIP without compilers. Source
 installation needs R and its compiler toolchain; trained weights, Torch runtime
 and the CUDA backend are separate from the Git repository.
 
@@ -22,9 +22,9 @@ Arbor 1.1.5 at commit `a2b487f4a23236a42eec50cb6583a5eae15593ed` and stock rlas
 1.9.5 are the tested versions. No dependency patch is needed. The maintained R
 adapter boundaries and upgrade checklist are in `docs/arbor-compatibility.md`.
 
-For a Windows CUDA source build, follow `docs/windows.md` and run
+For a Windows CUDA source build, install the compatible LibTorch development headers, MSVC, CMake and NVCC, then run
 `tools/build-windows.R`, then `tools/stage-native.R`. Reinstall and load the forest checkpoint with
-`cloudweaverR::cloudweaver_load_model("models/forest_tls_mls/best.pt", device = "cuda")` in a fresh R session. Compiled GPU targets
+`cloudweaveR::cloudweaver_load_model("models/forest_tls_mls/best.pt", device = "cuda")` in a fresh R session. Compiled GPU targets
 are not a substitute for hardware validation. Linux/macOS full prediction is
 not certified by the Windows tests.
 
@@ -40,3 +40,5 @@ the native prediction reader handles its internal feature LAS. Older rich
 outputs may require the original reader or a one-time conversion. Stock rlas
 1.9.5 may display an incorrect percentage when reading large LAS 1.4 files;
 this cosmetic upstream issue does not affect Arbor's native processing bars.
+
+The Windows release builder writes the small Setup ZIP by default. Publish it with the individual files from the build’s `windows/assets/` directory under the tag in `release.dcf`, or serve those files from a mirror. Add `-Offline` to `installer/windows/build-installer.ps1` to also write disconnected media under the Git-ignored `artifacts/offline/` directory.

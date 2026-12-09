@@ -39,7 +39,7 @@
  schema
 }
 cloudweaver_backend_info <- function() {
- info<-pointnext_backend_info();info$package<-as.character(utils::packageVersion('cloudweaverR'));info$native_dll<-.cloudweaver_native_path()
+ info<-pointnext_backend_info();info$package<-as.character(utils::packageVersion('cloudweaveR'));info$native_dll<-.cloudweaver_native_path()
  info$registration<-'not implemented';info
 }
 cloudweaver_load_model <- function(path,device='cuda',native_dll=NULL) {
@@ -47,7 +47,7 @@ cloudweaver_load_model <- function(path,device='cuda',native_dll=NULL) {
  manifest_path<-file.path(dirname(path),'manifest.rds')
  if(file.exists(manifest_path)) {
   manifest<-readRDS(manifest_path)
-  if(identical(manifest$format,'cloudweaverR-model-v1')&&(!identical(basename(path),manifest$checkpoint)||!identical(digest::digest(file=path,algo='sha256'),manifest$sha256)))stop('Transferred model checksum/path mismatch')
+  if(.cloudweaver_model_manifest_format(manifest$format)&&(!identical(basename(path),manifest$checkpoint)||!identical(digest::digest(file=path,algo='sha256'),manifest$sha256)))stop('Transferred model checksum/path mismatch')
  }
  if(is.null(native_dll))pointnext_native_load()else pointnext_native_load(native_dll)
  model<-load_pointnext(path,device=device)
@@ -83,7 +83,7 @@ cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
  if(sum(ground)<3)stop('Too few estimated ground points for HAG; inspect the cloud and saved ground parameters')
  if(cfg$hag_method=='raster_tin') {
   if(!requireNamespace('terra',quietly=TRUE))stop('terra required by this checkpoint terrain contract')
-  ids<-.Call('pn_dales_ground_grid',xyz,ground,as.double(cfg$ground_grid),PACKAGE='cloudweaverR')
+  ids<-.Call('pn_dales_ground_grid',xyz,ground,as.double(cfg$ground_grid),PACKAGE='cloudweaveR')
   crs<-sf::st_crs(las)
   terrain_points<-lidR::LAS(data.frame(X=xyz[ids,1],Y=xyz[ids,2],Z=xyz[ids,3],Classification=2L),crs=crs,check=FALSE)
   terrain_points[['Z scale factor']]<-las[['Z scale factor']]
@@ -125,11 +125,11 @@ cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
 }
 .cloudweaver_write_las <- function(las,path,public=FALSE) {
  # Do not let rlas collapse nonconstant R compact sequences to one value.
- las@data<-data.table::as.data.table(.Call('pn_las_materialize',las@data,PACKAGE='cloudweaverR'))
+ las@data<-data.table::as.data.table(.Call('pn_las_materialize',las@data,PACKAGE='cloudweaveR'))
  if(public)las<-.cloudweaver_export_fields(las)
  lidR::writeLAS(las,path,index=FALSE)
 }
-.cloudweaver_segment_impl <- function(las,model,output=NULL,work_dir=tempfile('cloudweaverR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,feature_builder=NULL,feature_id=NULL,spatial_engine=c("batched","reference"),reference_batch_size=2L) {
+.cloudweaver_segment_impl <- function(las,model,output=NULL,work_dir=tempfile('cloudweaveR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,feature_builder=NULL,feature_id=NULL,spatial_engine=c("batched","reference"),reference_batch_size=2L) {
  .cloudweaver_require_las(las);schema<-.cloudweaver_model_schema(model)
  if(any(c('pred_label','pred_conf','pred_confidence')%in%names(las@data)))stop('LAS already has prediction attributes; remove them explicitly before replacing predictions')
  if(!is.null(output)&&file.exists(output))stop('Output already exists: ',output)
@@ -168,24 +168,24 @@ cloudweaver_features <- function(las,model,threads=8L,max_points=2e7) {
  if(length(height)!=nrow(result@data)||any(!is.finite(height)))stop('Cached feature HAG is incomplete')
  if('hag'%in%names(result@data))result<-lidR::remove_lasattribute(result,'hag')
  result<-lidR::add_lasattribute_manual(result,height,'hag','Height above ground, meters','float')
- result<-lidR::add_lasattribute_manual(result,labels,'pred_label','cloudweaverR semantic class code','uchar')
- result<-lidR::add_lasattribute_manual(result,confidence,'pred_conf','cloudweaverR winning-class probability','float')
- result@data<-data.table::as.data.table(.Call('pn_las_materialize',result@data,PACKAGE='cloudweaverR'))
+ result<-lidR::add_lasattribute_manual(result,labels,'pred_label','cloudweaveR semantic class code','uchar')
+ result<-lidR::add_lasattribute_manual(result,confidence,'pred_conf','cloudweaveR winning-class probability','float')
+ result@data<-data.table::as.data.table(.Call('pn_las_materialize',result@data,PACKAGE='cloudweaveR'))
  if(!is.null(output)) {
   if(!grepl('[.]la[sz]$',output,ignore.case=TRUE))stop('Output needs a .las or .laz extension')
   dir.create(dirname(output),recursive=TRUE,showWarnings=FALSE)
-  temporary<-tempfile('cloudweaverR-',tmpdir=dirname(output),fileext=if(grepl('[.]laz$',output,ignore.case=TRUE))'.laz'else'.las')
+  temporary<-tempfile('cloudweaveR-',tmpdir=dirname(output),fileext=if(grepl('[.]laz$',output,ignore.case=TRUE))'.laz'else'.las')
   on.exit(unlink(temporary),add=TRUE);.cloudweaver_write_las(result,temporary,public=TRUE)
   if(!file.rename(temporary,output))stop('Segmented output commit failed')
  }
  .atomic_rds(list(source=config$source,model=config$model,classes=model$config$classes,prediction=report,output=output,points=count,preprocessing=schema$preprocessing),file.path(work_dir,'las-complete.rds'))
  result
 }
-cloudweaver_predict_file <- function(path,model,output=sub('[.]la[sz]$','_segmented.laz',path,ignore.case=TRUE),...) {
+cloudweaver_predict_file <- function(path,model,output=paste0(tools::file_path_sans_ext(path),'_segmented.laz'),...) {
  if(!requireNamespace('lidR',quietly=TRUE))stop('Install lidR for LAS file input')
  if(!file.exists(path))stop('LAS/LAZ file not found: ',path)
  if(!is.null(output)&&identical(normalizePath(path,winslash='/'),normalizePath(output,winslash='/',mustWork=FALSE)))stop('Output must differ from source')
- las<-lidR::readLAS(path);cloudweaver_segment(las,model,output=output,...)
+ las<-.cw_read_cloud(path);cloudweaver_segment(las,model,output=output,...)
 }
 cloudweaver_bundle_model <- function(checkpoint,directory) {
  if(!file.exists(checkpoint))stop('Checkpoint not found')
@@ -201,6 +201,6 @@ cloudweaver_bundle_model <- function(checkpoint,directory) {
   torch_save(state,target)
  }
  state$config$feature_schema<-.cloudweaver_restore_schema_classes(state$config$feature_schema)
- manifest<-list(source_sha256=original_sha256,format='cloudweaverR-model-v1',checkpoint='best.pt',sha256=digest::digest(file=target,algo='sha256'),config=state$config,epoch=state$epoch,cloudweaverR=as.character(utils::packageVersion('cloudweaverR')),torch=as.character(utils::packageVersion('torch')))
+ manifest<-list(source_sha256=original_sha256,format='cloudweaveR-model-v1',checkpoint='best.pt',sha256=digest::digest(file=target,algo='sha256'),config=state$config,epoch=state$epoch,cloudweaveR=as.character(utils::packageVersion('cloudweaveR')),torch=as.character(utils::packageVersion('torch')))
  saveRDS(manifest,file.path(directory,'manifest.rds'));manifest
 }

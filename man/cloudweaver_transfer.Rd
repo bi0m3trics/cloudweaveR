@@ -24,9 +24,12 @@ initialization.}
 \value{The training result, returned invisibly. The run directory holds training-status.rds and checkpoints/best.pt and checkpoints/latest.pt.}
 \examples{
 \dontrun{
-spec <- cloudweaver_model_spec("forest_tls_mls")
-data <- cloudweaver_prepare_forest("scansect-cache", "forest-blocks")
-cloudweaver_transfer("models/forest_tls_mls/best.pt", spec, data, "training-run")
+checkpoint <- "models/forest_tls_mls/best.pt"
+spec <- cloudweaver_model_spec("forest_tls_mls", epochs = 100L)
+# Prepared pointnext_dataset objects must match the loaded checkpoint schema and
+# the checkpoint's crop_point_budget. See docs/model-training-guide.md.
+data <- readRDS("matching-labeled-blocks.rds")
+cloudweaver_transfer(checkpoint, spec, data, "new-transfer-run", lr = 0.0001)
 }
 }
 \seealso{\code{\link{cloudweaver_model_spec}}, \code{\link{pointnext_dataset}}, \code{\link{evaluate_pointnext}}}

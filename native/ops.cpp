@@ -22,6 +22,7 @@ class Scale: public torch::autograd::Function<Scale> {
 };
 
 #ifdef PN_CUDA
+void launch_group(const float*, const int64_t*, float*, int*, int, int, int, int, cudaStream_t);
 void launch_fps(const float*,const int64_t*,int64_t*,float*,int,int,int,cudaStream_t);
 void launch_search(const float*,const float*,const int64_t*,const int64_t*,int64_t*,int,int,int,int,float,bool,cudaStream_t);
 #endif
@@ -59,6 +60,25 @@ static Tensor search(Tensor x,Tensor q,Tensor lengths,Tensor qlengths,int k,doub
 static Tensor group(Tensor f,Tensor idx){
  TORCH_CHECK(f.dim()==3 && f.size(2)>0 && f.is_floating_point() && f.is_contiguous(),"features must be contiguous floating B,C,N");
  TORCH_CHECK(idx.dim()==3 && idx.size(0)==f.size(0) && idx.scalar_type()==torch::kInt64 && idx.device()==f.device() && idx.is_contiguous(),"indices must be contiguous int64 B,M,K on feature device");
+#ifdef PN_CUDA
+ // Fuse inference gather, padding and index checking. Keep ATen's autograd
+ // path for training and its general shape/dtype support for other callers.
+ const int64_t slots = idx.size(1) * idx.size(2);
+ if (f.is_cuda() && f.scalar_type()==torch::kFloat32 &&
+     !(torch::GradMode::is_enabled() && f.requires_grad()) &&
+     f.size(0)>0 && f.size(0)<=65535 && f.size(1)>0 && f.size(1)<=65535 &&
+     f.size(2)<=INT_MAX && slots>0 && slots<=INT_MAX) {
+   c10::cuda::CUDAGuard guard(f.device());
+   auto out=torch::empty({f.size(0),f.size(1),idx.size(1),idx.size(2)},f.options());
+   auto invalid=torch::zeros({},f.options().dtype(torch::kInt32));
+   launch_group(f.data_ptr<float>(),idx.data_ptr<int64_t>(),out.data_ptr<float>(),
+                invalid.data_ptr<int>(),f.size(0),f.size(1),f.size(2),slots,
+                c10::cuda::getCurrentCUDAStream(f.get_device()));
+   C10_CUDA_KERNEL_LAUNCH_CHECK();
+   TORCH_CHECK(invalid.item<int>()==0,"index outside feature extent");
+   return out;
+ }
+#endif
  TORCH_CHECK(idx.numel()==0 || (idx.min().item<int64_t>()>=-1 && idx.max().item<int64_t>()<f.size(2)),"index outside feature extent");
  auto flat=idx.clamp_min(0).reshape({f.size(0),1,-1}).expand({f.size(0),f.size(1),-1});
  auto out=f.gather(2,flat).reshape({f.size(0),f.size(1),idx.size(1),idx.size(2)});

@@ -1,5 +1,0 @@
-dataset,model,runtime,training_epochs,selection_epoch,evaluation_scope,accuracy,macro_f1,mean_iou,notes
-forest_tls_mls,ScanSect PointNeXt-S eigen7,Python PyTorch + official OpenPoints,2000,2000,"30 untouched spatial cells; 240 branch-balanced crops; 3932160 point appearances",0.7458679199,0.6811727023,0.5394344381,"Frozen train/test result; exact crop-support counts reproduced by tools/export-scansect-test-crops.py"
-dales_als,raw9 full resolution,R torch + native C++/CUDA,100,81,"one complete requested official test tile",0.9574,0.6656,0.5693,"Historical full-tile result; not the complete 11-tile official benchmark"
-dales_als,voxel9 0.20m + continuation,R torch + native C++/CUDA,30,3,"same one complete requested official test tile",0.9643,0.7432,0.6542,"Best previously measured DALES model; selection epoch is within the 30-epoch continuation"
-dales_als,shape12 balanced full resolution,R torch + native C++/CUDA,10,7,"same one complete requested official test tile",0.9573,0.6189,0.5305,"Experimental density-balanced geometry model"

@@ -3,7 +3,9 @@ param(
     [string]$RExe,
     [string]$OutputDirectory,
     [switch]$SkipArchive,
+    [switch]$Offline,
     [string]$PreparedPayload,
+    [string]$RuntimeComponents,
     [string]$ForestCheckpoint,
     [Alias("DalesCheckpoint")][string]$WuiCheckpoint
 )
@@ -30,14 +32,14 @@ if (-not $RExe) {
 }
 if (-not $RExe) { throw 'Supply -RExe with the tested 64-bit R.exe path.' }
 $rscript = Join-Path (Split-Path -Parent $RExe) 'Rscript.exe'
-$payloadRoot = Join-Path ([IO.Path]::GetTempPath()) ('cloudweaver-components-' + [guid]::NewGuid().ToString('N'))
+$payloadRoot = Join-Path ([IO.Path]::GetTempPath()) ('cloudweaveR-components-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $outputRoot,$payloadRoot | Out-Null
-$buildRoot = Join-Path ([IO.Path]::GetTempPath()) ('cloudweaver-release-' + [guid]::NewGuid().ToString('N'))
+$buildRoot = Join-Path ([IO.Path]::GetTempPath()) ('cloudweaveR-release-' + [guid]::NewGuid().ToString('N'))
 $library = Join-Path $buildRoot 'library'
 New-Item -ItemType Directory -Force $buildRoot,$library | Out-Null
 # Stage only source components. R CMD build otherwise recursively examines old
 # private R libraries and multi-gigabyte deployment artifacts before exclusions.
-$sourceRoot = Join-Path $buildRoot 'cloudweaverR'
+$sourceRoot = Join-Path $buildRoot 'cloudweaveR'
 New-Item -ItemType Directory $sourceRoot | Out-Null
 foreach ($name in @('DESCRIPTION','NAMESPACE','LICENSE','README.md','NEWS.md','THIRD_PARTY.md','.Rbuildignore','reference-config.yaml')) {
     Copy-Item -LiteralPath (Join-Path $repositoryRoot $name) -Destination $sourceRoot
@@ -48,7 +50,7 @@ function Copy-PackageSources([string]$From,[string]$To) {
         if ($item.PSIsContainer) {
             if ($item.Name -in @('build','build-cpu','build-cuda','checkpoints','arbor-integration','rlas-integration','upstream','.git','bin','obj')) { continue }
             Copy-PackageSources $item.FullName (Join-Path $To $item.Name)
-        } elseif ($item.Extension -ne '.o' -and $item.Name -ne 'cloudweaverR.dll') {
+        } elseif ($item.Extension -notin @('.las','.laz','.pth','.pt','.o') -and $item.Name -ne 'cloudweaveR.dll') {
             Copy-Item -LiteralPath $item.FullName -Destination $To
         }
     }
@@ -59,36 +61,56 @@ foreach ($name in @('R','src','inst','man','tests','examples','tools','docs','na
 if ($PreparedPayload) {
     $payloadRoot = (Resolve-Path -LiteralPath $PreparedPayload).Path
 } else {
-    # Staging uses the maintainer's installed cloudweaverR and validated dependencies.
+    # Staging uses the maintainer's installed cloudweaveR and validated dependencies.
     & $rscript (Join-Path $repositoryRoot 'tools/prepare-deployment.R') $repositoryRoot $payloadRoot $library $ForestCheckpoint $WuiCheckpoint
     if ($LASTEXITCODE -ne 0) { throw 'Staging tested dependencies, runtime and checkpoints failed.' }
 }
 $deployment = Get-Content -Raw (Join-Path $payloadRoot 'deployment.json') | ConvertFrom-Json
-& python (Join-Path $scriptRoot 'component-assets.py') $payloadRoot $outputRoot
+$componentArgs = @()
+if ($RuntimeComponents) {
+    foreach ($kind in @('dependencies','runtime')) {
+        $index = Join-Path $RuntimeComponents "$kind.tsv"
+        $assetsDir = Join-Path $outputRoot 'assets'
+        New-Item -ItemType Directory -Force $assetsDir | Out-Null
+        foreach ($asset in (Import-Csv $index -Delimiter "`t" | Select-Object asset,archive_sha -Unique)) {
+            $file = Join-Path (Join-Path $RuntimeComponents 'assets') $asset.asset
+            if ((Get-FileHash $file).Hash -ne $asset.archive_sha) { throw "Invalid component $file" }
+            Copy-Item -LiteralPath $file -Destination $assetsDir
+        }
+        Copy-Item -LiteralPath $index -Destination $outputRoot
+    }
+    $componentArgs += '--models-only'
+}
+& python (Join-Path $scriptRoot 'component-assets.py') $payloadRoot $outputRoot @componentArgs
 if ($LASTEXITCODE -ne 0) { throw 'Component build failed.' }
 $packageWindows = Join-Path $sourceRoot 'inst/windows'
 $release = @("Version: $version", "Tag: v$version", "R-Series: $($deployment.r_series)", "Torch: $($deployment.torch)")
 $release | Set-Content (Join-Path $outputRoot 'release.dcf') -Encoding ascii
 foreach ($name in @('runtime.tsv','release.dcf')) { Copy-Item (Join-Path $outputRoot $name) $packageWindows -Force }
+$guides = Join-Path $sourceRoot 'inst/guides'
+New-Item -ItemType Directory -Force $guides | Out-Null
+Copy-Item (Join-Path $repositoryRoot 'docs/*.md') $guides
+Copy-Item $guides (Join-Path $outputRoot 'guides') -Recurse
+Copy-Item (Join-Path $repositoryRoot 'NEWS.md') $outputRoot
 Push-Location $buildRoot
 try {
     & $RExe CMD build $sourceRoot
     if ($LASTEXITCODE -ne 0) { throw 'Source package build failed.' }
-    $source = Join-Path $buildRoot "cloudweaverR_$version.tar.gz"
+    $source = Join-Path $buildRoot "cloudweaveR_$version.tar.gz"
     & $RExe CMD INSTALL --build --preclean "--library=$library" $source
     if ($LASTEXITCODE -ne 0) { throw 'Windows binary package build failed.' }
-    $binary = Join-Path $buildRoot "cloudweaverR_$version.zip"
+    $binary = Join-Path $buildRoot "cloudweaveR_$version.zip"
     if (-not (Test-Path -LiteralPath $binary)) { throw 'Windows binary not produced.' }
     Copy-Item -LiteralPath $source -Destination (Join-Path $outputRoot 'assets')
     & python (Join-Path $scriptRoot 'component-assets.py') $payloadRoot $outputRoot --binary $binary
     if ($LASTEXITCODE -ne 0) { throw 'Binary indexing failed.' }
 } finally { Pop-Location }
 $compiler = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-$project = Join-Path $scriptRoot 'Cloudweaver.Setup'
-$setup = Join-Path $outputRoot 'Cloudweaver-Setup.exe'
+$project = Join-Path $scriptRoot 'cloudweaveR.Setup'
+$setup = Join-Path $outputRoot 'cloudweaveR-Setup.exe'
 & $compiler /nologo /optimize+ /target:exe /platform:x64 "/out:$setup" `
     "/win32manifest:$(Join-Path $project 'app.manifest')" `
-    "/resource:$(Join-Path $project 'bootstrap.R'),Cloudweaver.Setup.bootstrap.R" `
+    "/resource:$(Join-Path $project 'bootstrap.R'),cloudweaveR.Setup.bootstrap.R" `
     (Join-Path $project 'Program.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 Copy-Item -LiteralPath (Join-Path $scriptRoot 'README.md') -Destination (Join-Path $outputRoot 'README.md')
@@ -98,3 +120,8 @@ Copy-Item (Join-Path $packageWindows 'runtime.R') $outputRoot
 Copy-Item (Join-Path $repositoryRoot 'THIRD_PARTY.md') $outputRoot
 Copy-Item -LiteralPath $arborSource,$rlasSource -Destination (Join-Path $outputRoot 'assets')
 & (Join-Path $scriptRoot 'finalize-release.ps1') -OutputDirectory $outputRoot -Archive:(!$SkipArchive)
+
+if ($Offline) {
+    & python (Join-Path $scriptRoot 'offline-zip.py') $outputRoot (Join-Path $repositoryRoot 'artifacts/offline') $version
+    if ($LASTEXITCODE -ne 0) { throw 'Offline ZIP build failed.' }
+}

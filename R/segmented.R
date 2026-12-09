@@ -8,7 +8,7 @@ pointnext_write_segmented_las <- function(path,predictions,output,classes=1:8,re
  compress<-grepl('[.]laz$',output,ignore.case=TRUE)
  if(compress&&!requireNamespace('rlas',quietly=TRUE))stop('rlas required for LAZ output')
  dir.create(dirname(output),recursive=TRUE,showWarnings=FALSE)
- source<-normalizePath(path,winslash='/');info<-.Call('pn_las_info',source,PACKAGE='cloudweaverR')
+ source<-normalizePath(path,winslash='/');info<-.Call('pn_las_info',source,PACKAGE='cloudweaveR')
  bytes<-tempfile('pointnext-labels-',tmpdir=dirname(output),fileext='.bin')
  las<-tempfile('pointnext-segmented-',tmpdir=dirname(output),fileext='.las')
  laz<-tempfile('pointnext-segmented-',tmpdir=dirname(output),fileext='.laz')
@@ -30,19 +30,19 @@ pointnext_write_segmented_las <- function(path,predictions,output,classes=1:8,re
  }
  close(input);close(labels)
  if(count!=info$count)stop('prediction point count differs from source')
- invisible(.Call('pn_las_append_label',source,las,bytes,PACKAGE='cloudweaverR'))
+ invisible(.Call('pn_las_append_label',source,las,bytes,PACKAGE='cloudweaveR'))
  candidate<-las;verify<-las
  if(compress) {
   rlas::read_and_write.las(las,laz,filter='-keep_every_nth 1')
   rlas::read_and_write.las(laz,audit,filter='-keep_every_nth 1');candidate<-laz;verify<-audit
  }
- actual_info<-.Call('pn_las_info',verify,PACKAGE='cloudweaverR');if(actual_info$count!=count)stop('segmented round-trip count changed')
+ actual_info<-.Call('pn_las_info',verify,PACKAGE='cloudweaveR');if(actual_info$count!=count)stop('segmented round-trip count changed')
  label_input<-file(bytes,'rb');on.exit(try(close(label_input),silent=TRUE),add=TRUE)
  confusion<-matrix(0,length(classes),length(classes));has_truth<-FALSE
  for(start in seq(0,count-1,by=read_points)) {
   n<-as.integer(min(read_points,count-start))
-  original<-.Call('pn_las_read',source,as.double(start),n,PACKAGE='cloudweaverR')
-  actual<-.Call('pn_las_read',verify,as.double(start),n,PACKAGE='cloudweaverR')
+  original<-.Call('pn_las_read',source,as.double(start),n,PACKAGE='cloudweaveR')
+  actual<-.Call('pn_las_read',verify,as.double(start),n,PACKAGE='cloudweaveR')
   expected<-as.integer(readBin(label_input,'raw',n))
   if(!identical(original$xyz,actual$xyz)||!identical(original$attributes,actual$attributes[,names(original$attributes),drop=FALSE])||!identical(as.integer(actual$attributes$pred_label),expected))stop('segmented round-trip altered coordinates, source attributes or predictions')
   if('SemClass'%in%names(original$attributes)) {

@@ -21,3 +21,14 @@ cw_install_component(index,dest,character(),repo,"vtest")
 stopifnot(all(cw_matches(dest,index)))
 
 
+
+# A partial sibling assets folder can be supplemented by an explicit mirror.
+sibling <- file.path(d,"sibling")
+dir.create(sibling)
+options(cloudweaver.setup.assets=sibling)
+cw_asset("asset.zip",file.path(d,"from-mirror.zip"),repo,"vtest")
+file.copy(file.path(repo,"asset.zip"),sibling)
+cw_asset("asset.zip",file.path(d,"from-sibling.zip"),file.path(d,"missing"),"vtest")
+stopifnot(identical(unname(tools::sha256sum(file.path(d,"from-mirror.zip"))), index$archive_sha),
+          identical(unname(tools::sha256sum(file.path(d,"from-sibling.zip"))), index$archive_sha),
+          inherits(try(cw_asset("absent.zip",file.path(d,"absent"),repo,"vtest"),silent=TRUE),"try-error"))

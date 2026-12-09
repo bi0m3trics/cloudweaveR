@@ -7,7 +7,7 @@ segment_lidar <- function(input, model, output = NULL, device = "cuda", ...) {
 
 view_lidar <- function(x, field = "pred_label", max_points = 100000L) {
   if (!requireNamespace("rgl", quietly = TRUE)) stop("Install rgl to view point clouds.")
-  if (is.character(x)) x <- lidR::readLAS(x)
+  if (is.character(x)) x <- .cw_read_cloud(x)
   if (!methods::is(x, "LAS")) stop("Supply a LAS object or a readable LAS/LAZ file.")
   if (!field %in% names(x@data) || !is.numeric(x@data[[field]])) stop("Choose a numeric point field.")
   if (length(max_points) != 1L || !is.finite(max_points) || max_points < 1) stop("max_points must be positive.")

@@ -1,5 +1,5 @@
 test_that('connected crowns fill beyond the direct cutoff without joining isolated foliage', {
-  attach<-getFromNamespace('.cw_connect_foliage','cloudweaverR')
+  attach<-getFromNamespace('.cw_connect_foliage','cloudweaveR')
   xyz<-cbind(X=c(seq(.05,1.05,.1),3.05),Y=.05,Z=2.05)
   ids<-c(7L,rep(0L,nrow(xyz)-1L));distance<-c(.4,rep(NA_real_,nrow(xyz)-1L))
   result<-attach(xyz,ids,distance,.1,.21,2)
@@ -12,7 +12,7 @@ test_that('connected crowns fill beyond the direct cutoff without joining isolat
 })
 
 test_that('competing tree anchors and existing point IDs cannot be overwritten', {
-  attach<-getFromNamespace('.cw_connect_foliage','cloudweaverR')
+  attach<-getFromNamespace('.cw_connect_foliage','cloudweaveR')
   xyz<-cbind(X=c(seq(.05,1.05,.1),.06),Y=.05,Z=2.05)
   ids<-c(8L,rep(0L,9),12L,19L);distance<-ifelse(ids>0L,.1,NA_real_)
   result<-attach(xyz,ids,distance,.1,.21,3)
@@ -28,7 +28,7 @@ test_that('competing tree anchors and existing point IDs cannot be overwritten',
 })
 
 test_that('invalid graph settings are rejected', {
-  attach<-getFromNamespace('.cw_connect_foliage','cloudweaverR')
+  attach<-getFromNamespace('.cw_connect_foliage','cloudweaveR')
   xyz<-cbind(X=c(.05,.15),Y=.05,Z=2.05)
   expect_error(attach(xyz,c(1L,0L),c(.1,NA_real_),.1,1,5),'gap/voxel')
 })
@@ -41,7 +41,7 @@ test_that('LAS export omits provenance fields while preserving confidence and ca
     foliage_link_m=c(-1,.3,1.5),original_user_field=c(33,44,55))
   for(name in names(fields))las<-lidR::add_lasattribute_manual(las,fields[[name]],name,name,'double')
   before<-data.table::copy(las@data);header<-serialize(las@header,NULL)
-  writer<-getFromNamespace('.cloudweaver_write_las','cloudweaverR')
+  writer<-getFromNamespace('.cloudweaver_write_las','cloudweaveR')
   for(extension in c('.las','.laz')) {
     path<-tempfile(fileext=extension);on.exit(unlink(path),add=TRUE)
     writer(las,path,public=TRUE)

@@ -10,26 +10,23 @@
 ^[^/]+[.]Rcheck$
 ^src/.*[.](o|dll)$
 ^tests/checkpoints$
-^benchmarks/(cloud|optimized|real)-.*$
 ^.*[.]Rproj$
 ^[.]Rproj[.]user$
 ^transfer$
 ^artifacts$
 ^model$
-^benchmarks/[.]pointnext.*$
 
-^tools/arbor-integration$
 
 ^[.]github$
 ^[.]gitattributes$
 ^CITATION[.]cff$
-^CONTRIBUTING[.]md$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 
-^tools/scansect-cache-parity[.]R$
 
-^benchmarks$
 ^installer$
 ^docs$
 ^tools$
+^site-work$
+
+^examples/.*[.](las|laz)$

@@ -40,7 +40,7 @@ jobs:
         run: |
           source("tools/install-arbor.R")
           install_arbor_github(install_dependencies=FALSE)
-      - name: Install cloudweaverR from source
+      - name: Install cloudweaveR from source
         shell: Rscript {0}
         run: |
           status <- system2(file.path(R.home("bin"), "R.exe"), c("CMD", "INSTALL", "."))

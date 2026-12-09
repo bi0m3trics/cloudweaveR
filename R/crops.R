@@ -43,12 +43,12 @@
  }
  # rlas 1.9.5's default selector omits extra dimensions beyond the ninth.
  # Read named scalar extras through our LAS parser, preserving exact row order.
- n<-.Call('pn_las_info',normalizePath(path,winslash='/'),PACKAGE='cloudweaverR')$count
+ n<-.Call('pn_las_info',normalizePath(path,winslash='/'),PACKAGE='cloudweaveR')$count
  if(n<1||n>.Machine$integer.max)stop('Feature LAS exceeds the in-memory crop preparation limit')
  d<-data.table::as.data.table(stats::setNames(lapply(requested,function(x)numeric(n)),requested))
  for(start in seq(1,n,by=chunk)) {
   count<-as.integer(min(chunk,n-start+1));ids<-as.integer(start-1+seq_len(count))
-  b<-.Call('pn_las_read',normalizePath(path,winslash='/'),as.double(start-1),count,PACKAGE='cloudweaverR')
+  b<-.Call('pn_las_read',normalizePath(path,winslash='/'),as.double(start-1),count,PACKAGE='cloudweaveR')
   a<-b$attributes;a$X<-b$xyz[,1];a$Y<-b$xyz[,2];a$Z<-b$xyz[,3]
   if(!all(requested%in%names(a)))stop('feature columns missing: ',paste(setdiff(requested,names(a)),collapse=', '))
   if(!identical(b$id,as.double(ids)))stop('Feature reader original-row alignment failed')
@@ -96,7 +96,7 @@ pointnext_prepare_dales_experiment <- function(feature_dir,output_dir,point_budg
     anchors<-vapply(labels,function(label)if(is.na(label))eligible[sample.int(length(eligible),1)]else .instance_center(label,pools,instances),integer(1))
     jobs[[bank]]<-list(anchors=anchors,centers=(floor(xyz[anchors,1:2,drop=FALSE]/core_size)+.5)*core_size)
    }
-   neighborhoods<-.Call('pn_dales_crop_indices',xyz,do.call(rbind,lapply(jobs,function(x)x$centers)),as.double(crop_radius),PACKAGE='cloudweaverR')
+   neighborhoods<-.Call('pn_dales_crop_indices',xyz,do.call(rbind,lapply(jobs,function(x)x$centers)),as.double(crop_radius),PACKAGE='cloudweaveR')
    offset<-0L;validation_seen<-numeric()
    for(bank in seq_len(n_banks)) {
     set.seed(seed+i*1000L+bank+100000L);n<-length(jobs[[bank]]$anchors)

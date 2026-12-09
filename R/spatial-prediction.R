@@ -3,7 +3,7 @@
 .spatial_pack <- function(queue,schema) {
  rows<-lapply(queue,`[[`,'rows')
  centers<-t(vapply(rows,function(r)colMeans(r[,2:4,drop=FALSE]),numeric(3)))
- .Call('pn_spatial_pack',rows,centers,schema,PACKAGE='cloudweaverR')
+ .Call('pn_spatial_pack',rows,centers,schema,PACKAGE='cloudweaveR')
 }
 .spatial_submit <- function(model,packed) {
  dev<-model$parameters[[1]]$device
@@ -13,10 +13,10 @@
 .predict_spatial_tiles <- function(model,manifest,output_dir,point_budget,batch_size,
                                    contract,votes,cache_mb,tiles=manifest$tiles,
                                    pipeline=TRUE,reference_batch_size=2L) {
- clock<-function().Call('pn_clock',PACKAGE='cloudweaverR')
+ clock<-function().Call('pn_clock',PACKAGE='cloudweaveR')
  if(length(reference_batch_size)!=1L||!is.finite(reference_batch_size)||reference_batch_size<1||reference_batch_size!=as.integer(reference_batch_size))stop('invalid reference batch size')
  started<-clock();f<-model$config$in_channels;tile_size<-contract$core_size
- cache<-.Call('pn_spatial_cache_create',as.integer(f+4L),as.double(cache_mb*1024^2),PACKAGE='cloudweaverR')
+ cache<-.Call('pn_spatial_cache_create',as.integer(f+4L),as.double(cache_mb*1024^2),PACKAGE='cloudweaveR')
  # Hash membership replaces repeated scans of the entire tile-name vector.
  membership<-list2env(setNames(rep(list(TRUE),length(manifest$tiles)),manifest$tiles),hash=TRUE,parent=emptyenv())
  metrics<-list(crops=0L,batches=0L,tiles=0L,prepare_seconds=0,pack_seconds=0,
@@ -34,7 +34,7 @@
   t<-clock();p<-as.array(pending$probabilities$cpu());metrics$collect_seconds<<-metrics$collect_seconds+clock()-t
   q<-pending$queue;t<-clock()
   .Call('pn_spatial_write_at',vapply(q,function(x)x$state$tmp,character(1)),
-        lapply(q,`[[`,'rows'),lapply(q,`[[`,'supervise'),p,vapply(q,`[[`,numeric(1),'offset'),PACKAGE='cloudweaverR')
+        lapply(q,`[[`,'rows'),lapply(q,`[[`,'supervise'),p,vapply(q,`[[`,numeric(1),'offset'),PACKAGE='cloudweaveR')
   for(crop in q){crop$state$remaining<-crop$state$remaining-1L;commit(crop$state)}
   metrics$write_seconds<<-metrics$write_seconds+clock()-t;pending<<-NULL
   invisible(NULL)
@@ -70,8 +70,8 @@
   neighbors<-sort(neighbors[present&neighbors!=tile])
   seed<-as.integer((contract$seed+strtoi(substr(digest::digest(tile,algo='sha256'),1,7),16))%%2147483647)
   set.seed(seed)
-  context<-.Call('pn_spatial_context_cached',cache,file.path(output_dir,neighbors),as.double(center),as.double(radius),as.integer(contract$context_pool_size),as.double(seed),PACKAGE='cloudweaverR')
-  if(!nrow(context))context<-.Call('pn_spatial_context_cached',cache,file.path(output_dir,tile),as.double(center),as.double(radius),as.integer(contract$context_pool_size),as.double(seed),PACKAGE='cloudweaverR')
+  context<-.Call('pn_spatial_context_cached',cache,file.path(output_dir,neighbors),as.double(center),as.double(radius),as.integer(contract$context_pool_size),as.double(seed),PACKAGE='cloudweaveR')
+  if(!nrow(context))context<-.Call('pn_spatial_context_cached',cache,file.path(output_dir,tile),as.double(center),as.double(radius),as.integer(contract$context_pool_size),as.double(seed),PACKAGE='cloudweaveR')
   probability<-NULL
   if(!is.null(contract$context_cell_size)) {
    grid<-cloudweaver_voxel_sample(context[,2:4,drop=FALSE],contract$context_cell_size)
@@ -81,7 +81,7 @@
   for(vote in seq_len(votes)) {
    offset<-0
    repeat {
-    t<-clock();core<-.Call('pn_spatial_cache_rows',cache,file.path(output_dir,tile),as.double(offset),as.integer(contract$core_budget),PACKAGE='cloudweaverR')
+    t<-clock();core<-.Call('pn_spatial_cache_rows',cache,file.path(output_dir,tile),as.double(offset),as.integer(contract$core_budget),PACKAGE='cloudweaveR')
     if(!nrow(core)){metrics$prepare_seconds<-metrics$prepare_seconds+clock()-t;break}
     contribution_offset<-(vote-1)*core_rows+offset
     offset<-offset+nrow(core);crop_number<-crop_number+1L
@@ -99,6 +99,6 @@
  flush();collect()
  metrics$elapsed_seconds<-clock()-started
  metrics$mean_batch<-if(metrics$batches)metrics$crops/metrics$batches else 0
- metrics$cache<-.Call('pn_spatial_cache_stats',cache,PACKAGE='cloudweaverR')
+ metrics$cache<-.Call('pn_spatial_cache_stats',cache,PACKAGE='cloudweaveR')
  metrics$pipeline<-pipeline;metrics$reference_batch_size<-reference_batch_size;metrics
 }

@@ -9,7 +9,7 @@ test_that('public exports keep only requested extra fields with stock rlas', {
   before<-serialize(las,NULL)
   for(extension in c('.las','.laz')) {
     path<-tempfile(fileext=extension);on.exit(unlink(path),add=TRUE)
-    cloudweaverR:::.cloudweaver_write_las(las,path,public=TRUE)
+    cloudweaveR:::.cloudweaver_write_las(las,path,public=TRUE)
     restored<-lidR::readLAS(path)
     extras<-names(restored@header@VLR$Extra_Bytes$`Extra Bytes Description`)
     expect_setequal(extras,c('pred_label','pred_conf','hag','foliage_prob','treeID'))
@@ -19,7 +19,7 @@ test_that('public exports keep only requested extra fields with stock rlas', {
     expect_identical(serialize(las,NULL),before)
   }
   diagnostics<-tempfile(fileext='.rds');on.exit(unlink(diagnostics),add=TRUE)
-  cloudweaverR:::.cloudweaver_save_point_diagnostics(las,diagnostics)
+  cloudweaveR:::.cloudweaver_save_point_diagnostics(las,diagnostics)
   d<-readRDS(diagnostics)
   expect_equal(d$points,3L)
   expect_equal(d$fields$foliage_link_m,values$foliage_link_m)

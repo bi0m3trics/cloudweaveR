@@ -13,13 +13,14 @@ cloudweaver_predict(
 )
 }
 \arguments{
-\item{input}{Character vector of input LAS or LAZ paths.}
+\item{input}{Character vector of input point-cloud paths.}
 \item{model}{Loaded model or checkpoint path.}
 \item{output_dir}{Run or prediction output directory.}
 \item{device}{Torch device for the model, for example "cuda" or "cpu".}
 \item{suffix}{Output filename suffix.}
 \item{...}{Named inference options for cloudweaver_segment(), including threads, batch_size and max_points.}
 }
+\note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
 \value{A data frame of completed predictions. The directory contains the segmented clouds, work directories and prediction-summary.csv.}
 \examples{
 \dontrun{

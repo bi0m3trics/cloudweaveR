@@ -1,7 +1,7 @@
-Package: cloudweaverR
+Package: cloudweaveR
 Type: Package
 Title: Native PointNeXt Segmentation for TLS, MLS, and ALS Point Clouds
-Version: 0.3.4
+Version: 0.3.7
 Authors@R: person('Andrew', 'S\u00e1nchez Meador', role=c('aut','cre'), email='andrew.sanchezmeador@nau.edu')
 Author: Andrew Sanchez Meador [aut, cre]
 Maintainer: Andrew Sanchez Meador <andrew.sanchezmeador@nau.edu>

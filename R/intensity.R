@@ -1,5 +1,5 @@
 # Explicit intensity translation contracts. Intensity is sensor-dependent, so
-# cloudweaverR never infers an encoding from the observed maximum.
+# cloudweaveR never infers an encoding from the observed maximum.
 
 #' Define an explicit intensity translation
 #'
