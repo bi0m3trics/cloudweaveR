@@ -1,11 +1,11 @@
 # Train and fine-tune CloudWeaveR models
 
-Use the Windows deployment for its native backend and checkpoints. Run the examples in R, or save the relevant blocks in order as an R script and run `Rscript.exe train.R` from PowerShell. The examples target the 0.3.7 forest and WUI models. See the [released architectures](architecture.md) for channel order, neighborhoods, class codes and checkpoint identities.
+Use the Windows deployment for its native backend and checkpoints. Run the examples in R, or save the relevant blocks in order as an R script and run `Rscript.exe train.R` from PowerShell. The examples target the 0.3.8 forest and WUI models. See the [released architectures](architecture.md) for channel order, neighborhoods, class codes and checkpoint identities.
 
 ## Start a session
 
 ```r
-install_dir <- file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.7")
+install_dir <- file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.8")
 source(file.path(install_dir, "activate.R"))
 library(cloudweaveR)
 family <- "forest_tls_mls"  # or "wui_als"
@@ -31,7 +31,7 @@ print(schema$names)
 
 The example below expects a CSV with columns `path,site,split`. Each path is an absolute path to one bounded RDS crop. Use split values `train`, `validation` and `test`. Each crop contains `xyz` (N by 3, meters), `features` (N by C in checkpoint order) and `labels` (N integer semantic codes). A logical `supervise` vector can exclude buffer or padding points from loss. Each crop requires at least 256 rows. Use equal-sized training crops for batching. The dataset budget is 16,384 for forest and 4,096 for WUI.
 
-For example, given a prepared, bounded, labeled data frame named `points`, save one training block as follows. For migrated forest weights, precompute HAG and the three 0.10 m covariance features on the checkpoint's 0.04 m representatives. The 0.3.7 CSF option uses lidR with the original cloth parameters. Forest geometry uses X/Y/HAG, including the third model coordinate. Keep a separate uncentered HAG feature. For WUI, crop 50 m blocks and select 0.15 m voxel representatives. Supply physical XYZ in meters. The loader centers each crop and applies the saved channel scales. Applying those scales in the input a second time would change the model inputs.
+For example, given a prepared, bounded, labeled data frame named `points`, save one training block as follows. For migrated forest weights, precompute HAG and the three 0.10 m covariance features on the checkpoint's 0.04 m representatives. The 0.3.8 CSF option uses lidR with the original cloth parameters. Forest geometry uses X/Y/HAG, including the third model coordinate. Keep a separate uncentered HAG feature. For WUI, crop 50 m blocks and select 0.15 m voxel representatives. Supply physical XYZ in meters. The loader centers each crop and applies the saved channel scales. Applying those scales in the input a second time would change the model inputs.
 
 ```r
 xyz <- if (family == "forest_tls_mls") {

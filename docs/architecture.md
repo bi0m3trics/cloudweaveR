@@ -1,6 +1,6 @@
 # cloudweaveR architecture
 
-## Released semantic models (Windows 0.3.7)
+## Released semantic models (Windows 0.3.8)
 
 Both deployed networks are PointNeXt-S encoder-decoders. The point-operation coordinates are supplied separately from the feature tensor. Each network emits per-point class logits. Tree IDs come from downstream instance processing.
 

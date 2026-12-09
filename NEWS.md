@@ -1,3 +1,8 @@
+# cloudweaveR 0.3.8
+
+- Restore historical release notes in the Windows installer and package.
+- Windows CI installs RCSF and verifies forest inventory output with both PTD and CSF ground classification.
+
 # cloudweaveR 0.3.7
 
 - Windows setup defaults to the small ZIP and probes existing GPU runtimes before fetching components. The release builder can also produce offline media.

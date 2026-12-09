@@ -6,10 +6,10 @@ cloudweaveR classifies terrestrial, mobile and airborne lidar in R using PointNe
 
 ## Install on Windows
 
-Extract the small `cloudweaveR-0.3.7-Windows-Setup.zip` and run `cloudweaveR-Setup.exe install`. Setup reuses a compatible R torch GPU runtime or fetches missing components. A separate offline ZIP includes all components. See the [Windows guide](docs/install-windows.md) for local asset folders and mirrors. Setup verifies component checksums and tests CUDA. Open a fresh R session and activate the installed package.
+Extract the small `cloudweaveR-0.3.8-Windows-Setup.zip` and run `cloudweaveR-Setup.exe install`. Setup reuses a compatible R torch GPU runtime or fetches missing components. A separate offline ZIP includes all components. See the [Windows guide](docs/install-windows.md) for local asset folders and mirrors. Setup verifies component checksums and tests CUDA. Open a fresh R session and activate the installed package.
 
 ```r
-source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.7", "activate.R"))
+source(file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.8", "activate.R"))
 forest <- file.path(Sys.getenv("CLOUDWEAVER_HOME"), "models", "forest_tls_mls", "best.pt")
 segment_lidar("plot.laz", forest, output = "plot_semantic.laz")
 inventory <- cloudweaver_inventory_file("plot.laz", forest, "inventory", write_cloudcompare = TRUE)

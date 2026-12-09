@@ -1,4 +1,4 @@
-# cloudweaveR 0.3.7: edit these paths and Source in RStudio, or use Rscript.
+# cloudweaveR 0.3.8: edit these paths and Source in RStudio, or use Rscript.
 mls_tls_laz <- NULL # e.g. "D:/lidar/forest.laz"
 als_laz <- NULL     # e.g. "D:/lidar/airborne.laz"
 output_directory <- "segmentations"
@@ -6,7 +6,7 @@ output_directory <- "segmentations"
 segment_laz_files <- function(
     mls_tls = NULL, als = NULL, output_dir = "segmentations",
     installation_dir = Sys.getenv("CLOUDWEAVER_HOME", file.path(
-      Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.7")),
+      Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.8")),
     models_dir = file.path(installation_dir, "models"), device = "cuda",
     threads = 8L, forest_batch_size = 16L, als_batch_size = 2L,
     max_points = 120000000, als_intensity_encoding = NULL) {
@@ -25,7 +25,7 @@ segment_laz_files <- function(
   if (file.exists(activation)) source(activation)
   for (p in c("cloudweaveR", "torch", "lidR", "digest", "jsonlite"))
     if (!requireNamespace(p, quietly=TRUE)) stop("Run cloudweaveR-Setup.exe install first; missing ",p)
-  if (utils::packageVersion("cloudweaveR") < "0.3.7") stop("Install cloudweaveR 0.3.7 or newer.")
+  if (utils::packageVersion("cloudweaveR") < "0.3.8") stop("Install cloudweaveR 0.3.8 or newer.")
   if (startsWith(device,"cuda") && !torch::cuda_is_available())
     stop("CUDA is unavailable. Run the installer GPU check or explicitly select device='cpu'.")
   inputs <- lapply(inputs, normalizePath, winslash="/", mustWork=TRUE)
