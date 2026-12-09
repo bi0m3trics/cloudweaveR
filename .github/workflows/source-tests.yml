@@ -29,6 +29,7 @@ jobs:
             any::testthat
             any::arbor
             any::lidR
+            any::RCSF
             any::geometry
             any::sf
             any::data.table

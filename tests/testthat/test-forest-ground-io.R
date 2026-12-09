@@ -38,6 +38,7 @@ test_that("forest inventory writes the requested clouds and keys its cache by te
   expect_false(file.exists(file.path(work(default),"full-features.rds")))
   expect_true(file.exists(file.path(work(legacy),"full-features.rds")))
   expect_identical(readRDS(file.path(work(default),"preprocessing.rds"))$ground_method,"ptd")
+  expect_identical(readRDS(file.path(work(legacy),"preprocessing.rds"))$ground_method,"csf")
   expect_error(segment_lidar(input,model,output=tempfile(fileext=".las"),work_dir=work(legacy)),
                "different source, model or preprocessing stack")
 })
