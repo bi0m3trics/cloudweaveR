@@ -14,6 +14,8 @@ internal static class Program
         internal string Action = "install";
         internal string Rscript;
         internal string Log;
+        internal string InstallRoot;
+        internal string AssetSource;
         internal bool Help;
     }
 
@@ -38,6 +40,10 @@ internal static class Program
             log = new StreamWriter(Path.GetFullPath(logPath), false) { AutoFlush = true };
             Write("cloudweaveR Windows Setup");
             Write("Action: " + options.Action);
+            if (!String.IsNullOrWhiteSpace(options.InstallRoot))
+                Environment.SetEnvironmentVariable("CLOUDWEAVER_INSTALL_ROOT", Path.GetFullPath(options.InstallRoot));
+            if (!String.IsNullOrWhiteSpace(options.AssetSource))
+                Environment.SetEnvironmentVariable("CLOUDWEAVER_ASSET_SOURCE", options.AssetSource);
             string rscript = ResolveRscript(options.Rscript);
             string smi = FindOnPath("nvidia-smi.exe") ?? @"C:\Windows\System32\nvidia-smi.exe";
             Write("Windows: " + Environment.OSVersion.VersionString);
@@ -52,6 +58,13 @@ internal static class Program
             }
             if (rscript == null) throw new InvalidOperationException(
                 "64-bit R was not found. Install the R series listed in README.md, or pass --rscript PATH.");
+            if (!File.Exists(smi)) throw new InvalidOperationException(
+                "NVIDIA driver utilities were not found. Install a compatible NVIDIA driver, restart Windows, and retry. A CUDA toolkit is not required.");
+            if (Run(smi, "--query-gpu=name,driver_version --format=csv,noheader", false) != 0)
+                throw new InvalidOperationException("NVIDIA driver cannot access a GPU. Repair the driver before installing the GPU deployment.");
+            foreach (string dll in new[] { "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll" })
+                if (!File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), dll)))
+                    throw new InvalidOperationException("Missing " + dll + ". Install the official Microsoft Visual C++ 2015-2022 x64 Redistributable and retry. Setup does not modify system runtimes.");
             string directory = AppDomain.CurrentDomain.BaseDirectory;
             string bootstrap = ExtractBootstrap();
             try { Run(rscript, "--vanilla " + Quote(bootstrap) + " " + Quote(directory.TrimEnd(Path.DirectorySeparatorChar)), true); }
@@ -82,6 +95,8 @@ internal static class Program
             string item = args[index++];
             if (key == "--rscript") value.Rscript = item;
             else if (key == "--log") value.Log = item;
+            else if (key == "--install-root") value.InstallRoot = item;
+            else if (key == "--asset-source") value.AssetSource = item;
             else throw new ArgumentException("Unknown option " + key);
         }
         return value;
@@ -146,5 +161,5 @@ internal static class Program
     }
     private static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
     private static void Write(string value) { Console.WriteLine(value); if (log != null) log.WriteLine(value); }
-    private static void Usage() { Console.WriteLine("cloudweaveR-Setup.exe [install|repair|diagnose] [--rscript PATH] [--log PATH]"); }
+    private static void Usage() { Console.WriteLine("cloudweaveR-Setup.exe [install|repair|diagnose] [--rscript PATH] [--install-root PATH] [--asset-source DIRECTORY_OR_HTTPS_URL] [--log PATH]"); }
 }

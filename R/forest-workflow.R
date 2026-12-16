@@ -21,6 +21,7 @@ cloudweaver_isolated_voxel_filter <- function(
   filtered <- las[result$keep]
   attr(filtered, "cloudweaver_ivf") <- list(
     version = 1L,
+    enabled = TRUE,
     definition = "27-voxel neighborhood count includes query",
     resolution = resolution,
     max_neighbors = as.integer(max_neighbors),
@@ -30,6 +31,25 @@ cloudweaver_isolated_voxel_filter <- function(
     occupied_voxels = result$occupied_voxels
   )
   filtered
+}
+
+.cloudweaver_ivf_flag <- function(ivf) {
+  if (!is.logical(ivf) || length(ivf) != 1L || is.na(ivf))
+    stop("ivf must be TRUE or FALSE", call. = FALSE)
+  ivf
+}
+
+.cloudweaver_apply_ivf <- function(las, ivf = FALSE, resolution = .01, max_neighbors = 1L) {
+  ivf <- .cloudweaver_ivf_flag(ivf)
+  if (ivf) return(cloudweaver_isolated_voxel_filter(las, resolution, max_neighbors))
+  .cloudweaver_require_las(las)
+  n <- nrow(las@data)
+  attr(las, "cloudweaver_ivf") <- list(version = 1L, enabled = FALSE,
+    definition = "27-voxel neighborhood count includes query",
+    resolution = resolution, max_neighbors = as.integer(max_neighbors),
+    input_points = n, output_points = n, removed_points = 0L,
+    occupied_voxels = NA_real_)
+  las
 }
 
 .cloudweaver_validate_las_path <- function(path, expected = NULL) {
@@ -89,6 +109,7 @@ cloudweaver_isolated_voxel_filter <- function(
 #' @param overwrite Replace a completed destination only after the replacement
 #'   has been staged and validated.
 #' @param threads Native/lidR worker count.
+#' @param ivf Apply isolated-voxel filtering. Defaults to FALSE to retain points.
 #' @return A publication and preprocessing record.
 cloudweaver_preprocess_forest <- function(
     input,
@@ -96,7 +117,8 @@ cloudweaver_preprocess_forest <- function(
     spec = cloudweaver_model_spec("forest_tls_mls"),
     stage_dir = tempdir(),
     overwrite = FALSE,
-    threads = 8L
+    threads = 8L,
+    ivf = FALSE
 ) {
   if (!inherits(spec, "cloudweaver_model_spec") ||
       !identical(spec$family, "forest_tls_mls")) stop("A forest specification is required.")
@@ -108,8 +130,8 @@ cloudweaver_preprocess_forest <- function(
   message("forest preprocessing destination: ", output)
   las <- .cw_read_cloud(input)
   if (lidR::is.empty(las)) stop("Input LAS is empty.")
-  ivf <- spec$feature_schema$preprocessing$isolated_voxel
-  las <- cloudweaver_isolated_voxel_filter(las, ivf$resolution, ivf$max_neighbors)
+  filter <- spec$feature_schema$preprocessing$isolated_voxel
+  las <- .cloudweaver_apply_ivf(las, ivf, filter$resolution, filter$max_neighbors)
   model <- cloudweaver_build_model(spec, device = "cpu")
   prepared <- cloudweaver_features(las, model, threads = threads)
   publication <- .cloudweaver_publish_las(prepared, output, stage_dir, overwrite)

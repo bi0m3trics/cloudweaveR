@@ -5,6 +5,7 @@
  path
 }
 pointnext_native_load <- function(path = NULL) {
+ .cloudweaver_require_torch()
  if(is.null(path))path<-.cloudweaver_native_path()
  if (!nzchar(path) || !file.exists(path)) stop('Native backend missing: build native/CMakeLists.txt or install a matching Windows binary bundle; set CLOUDWEAVER_NATIVE_DLL to the resulting DLL')
  manifest<-file.path(dirname(path),'runtime.rds')

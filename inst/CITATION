@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title = "cloudweaveR: Native Lidar Semantic Segmentation, Registration and Tree Inventory",
+  author = person("Andrew", "Sánchez Meador"),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/bi0m3trics/cloudweaveR"
+)

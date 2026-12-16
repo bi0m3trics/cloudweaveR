@@ -69,7 +69,7 @@ cloudweaver_arbor_parameters <- function() {
       stop('Inventory coordinates must use meters; found ',unit)
   }
   d <- las@data
-  h <- chull(d$X,d$Y)
+  h <- grDevices::chull(d$X,d$Y)
   if(length(h)<3L)stop('The cloud needs a nondegenerate XY footprint.')
   ring <- cbind(d$X[c(h,h[1])],d$Y[c(h,h[1])])
   footprint <- sf::st_sfc(sf::st_polygon(list(ring)),crs=crs)
@@ -326,6 +326,7 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
 #' @param output_format Attributed point-cloud format: laz or las.
 #' @param ground_method Ground classifier for forest voxel inference. PTD is the default.
 #' @param cache_prepared Save the full prepared cloud in the semantic work directory.
+#' @param ivf Apply the forest isolated-voxel filter. FALSE retains isolated points.
 #' @param write_semantic Also write a separate semantic-only LAZ.
 #' @param write_cloudcompare Write the inventory cloud and accepted-tree DBH bands and labels to a native BIN.
 #' @param ... Inventory controls passed to cloudweaver_inventory_las.
@@ -333,7 +334,8 @@ cloudweaver_inventory_las <- function(las,arbor_params=NULL,plot_center=NULL,
 #' @export
 cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
     batch_size=16L,max_points=120000000,output_format=c('laz','las'),...,
-    ground_method=c('ptd','csf'),cache_prepared=FALSE,write_semantic=FALSE,write_cloudcompare=FALSE) {
+    ground_method=c('ptd','csf'),cache_prepared=FALSE,write_semantic=FALSE,write_cloudcompare=FALSE,ivf=FALSE) {
+  ivf<-.cloudweaver_ivf_flag(ivf)
   ground_method<-match.arg(ground_method)
   stopifnot(is.logical(write_semantic),length(write_semantic)==1L,!is.na(write_semantic))
   stopifnot(is.logical(write_cloudcompare),length(write_cloudcompare)==1L,!is.na(write_cloudcompare))
@@ -365,7 +367,7 @@ cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
     timings=file.path(output_dir,'timings.csv'),point_diagnostics=file.path(output_dir,'point-diagnostics.rds'))
   verbose<-if(is.null(controls$verbose))TRUE else controls$verbose
   if(verbose)message('[cloudweaveR] Raw-file semantics and native HAG')
-  las<-cloudweaver_predict_file(input,model,output=paths$semantics,ground_method=ground_method,cache_prepared=cache_prepared,
+  las<-cloudweaver_predict_file(input,model,output=paths$semantics,ground_method=ground_method,cache_prepared=cache_prepared,ivf=ivf,
     work_dir=file.path(output_dir,'semantic-work'),batch_size=batch_size,max_points=max_points,
     threads=if(is.null(controls$threads))8L else controls$threads)
   predicted<-proc.time()[['elapsed']]
@@ -396,7 +398,7 @@ cloudweaver_inventory_file <- function(input,model,output_dir,device='cuda',
   record<-list(completed=TRUE,input=input,checkpoint=checkpoint,
     checkpoint_sha256=if(is.null(checkpoint))NULL else digest::digest(file=checkpoint,algo='sha256'),
     package=as.character(utils::packageVersion('cloudweaveR')),settings=ans$settings,
-    ground_method=ground_method,cache_prepared=cache_prepared,write_semantic=write_semantic,
+    ground_method=ground_method,ivf=ivf,cache_prepared=cache_prepared,write_semantic=write_semantic,
     paths=paths,timings=timing,accepted_trees=nrow(ans$trees),review_trees=sum(!ans$audit$included))
   saveRDS(record,paths$manifest)
   ans$paths<-paths;ans$timings<-timing

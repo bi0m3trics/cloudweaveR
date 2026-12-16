@@ -6,17 +6,19 @@ cloudweaveR R adapter uses Arbor's native Orbicular fitter for measured DBH.
 The main deliverables are an attributed LAS/LAZ and a CSV of tree attributes.
 
 ```r
-source("inventory-file.R")
+source("examples/lo1-common.R") # source checkout root
+inputs <- lo1_inputs()
 p <- cloudweaveR::cloudweaver_arbor_parameters()
 p$qsm$ransac_tolerance <- 0.01 # DBH adapter tolerance cap, meters
 p$qsm$min_measurable_dbh <- 0.01
 p$qsm$min_measurable_radius <- 0.005
-result <- inventory_laz_file("D:/lidar/plot.laz", "D:/results/plot",
-  plot_center=c(500000,4000000), plot_radius=11.28, buffer=10,
+result <- cloudweaveR::cloudweaver_inventory_file(inputs[["C"]], lo1_forest_model(),
+  "results/LO-1/inventory-custom", plot_center=NULL, plot_radius=11.28, buffer=10,
   edge_buffer=1, min_dbh=0.01, arbor_params=p)
 ```
 
-For a whole available crop, use `plot_center=NULL`. LO-03 uses a 1 m scan-edge
+For a whole available crop, use `plot_center=NULL`, as above. For a field plot,
+set its surveyed center in the scan's coordinate system. LO-03 uses a 1 m scan-edge
 exclusion. The 11.28 m circular radius covers approximately 399.73 square meters.
 Edge distance is measured inward from the convex hull of the available points;
 it does not detect internal scan gaps or ensure complete crowns.
@@ -24,8 +26,8 @@ it does not detect internal scan gaps or ensure complete crowns.
 ## Pipeline and returned instances
 
 1. cloudweaveR computes raw-file semantics and HAG with the checkpoint's native
-   preprocessing. The existing point filter can remove raw points; output order
-   and counts match the retained semantic cloud.
+   preprocessing. IVF is off by default in 0.3.9; `ivf=TRUE` removes isolated raw
+   returns. Output order and counts match the retained semantic cloud.
 2. A compact Arbor working cloud contains only learned trunk (2) and branch (3)
    points plus ground support sampled from `Z - hag`. Debris is excluded.
 3. The stock-Arbor R adapter obtains native passage counts, restores the learned
@@ -73,6 +75,12 @@ Classification, etc.) remain. Other extra attributes, intermediate predictors,
 `pred_direct`, `pred_rep_id`, and the old `pred_confidence` name are not exported.
 Original input files are untouched. The R result can retain working attributes.
 Stock rlas reads this compact schema; HAG does not need to be dropped.
+
+The raw-file entry point accepts `ivf=FALSE` (default) or `ivf=TRUE`. Changing it
+requires a fresh semantic work directory. `cloudweaver_inventory_las()` consumes
+an already classified LAS and does not reapply the raw inference filter. See
+[preprocessing](preprocessing.md) for the training/inference difference and
+[references](references.md) for Arbor attribution.
 
 WUI ALS produces `pred_label`, `pred_conf`, and `hag`. Its vegetation class does
 not distinguish foliage from wood, so it does not invent a `foliage_prob` field.

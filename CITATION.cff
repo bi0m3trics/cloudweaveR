@@ -5,7 +5,7 @@ title: "cloudweaveR: native lidar semantic segmentation and tree inventory"
 authors:
   - family-names: "Sánchez Meador"
     given-names: "Andrew"
-version: 0.3.8
+version: 0.3.9
 license: MIT
 abstract: "Native R PointNeXt semantics for TLS, MLS and ALS, with Arbor tree instances and measurements for TLS/MLS."
 repository-code: "https://github.com/bi0m3trics/cloudweaveR"

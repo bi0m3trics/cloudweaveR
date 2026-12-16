@@ -1,0 +1,11 @@
+Date: 2026-12-16
+Package: 0.3.9
+Platform: Windows 11 x64; R 4.6.0
+Torch: 0.17.0
+LibTorch: 2.8.0+cu128
+GPU: NVIDIA GeForce RTX 5080; compute capability 12.0; driver 621.47
+Forest-SHA256:
+        2eb4832527ec933aff8eadc4a48bab212f6e41641edfbb913bf36382f053f19e
+IVF: FALSE
+Geometry-Full-Points: 18182493
+Semantic-Window-Points: 11492259

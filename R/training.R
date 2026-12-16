@@ -1,9 +1,9 @@
 .pointnext_loss <- function(logits,target,weights=NULL,label_smoothing=.2) {
- hard<-nnf_cross_entropy(logits,target,weight=weights,ignore_index=-100L,reduction='none')
- logp<-nnf_log_softmax(logits,dim=2)
+ hard<-torch::nnf_cross_entropy(logits,target,weight=weights,ignore_index=-100L,reduction='none')
+ logp<-torch::nnf_log_softmax(logits,dim=2)
  smooth<-if(is.null(weights))-logp$mean(dim=2)else -(logp*weights$view(c(1,-1,1)))$mean(dim=2)
  valid<-target$gt(0)$to(dtype=logits$dtype)
- denom<-if(is.null(weights))valid$sum()else (weights$index_select(1,target$clamp_min(1L)$to(dtype=torch_long())$reshape(c(-1)))$view(target$size())*valid)$sum()
+ denom<-if(is.null(weights))valid$sum()else (weights$index_select(1,target$clamp_min(1L)$to(dtype=torch::torch_long())$reshape(c(-1)))$view(target$size())*valid)$sum()
  ((1-label_smoothing)*hard+label_smoothing*smooth*valid)$sum()/denom$clamp_min(1e-12)
 }
 pointnext_dataset <- function(blocks,sites,point_budget=4096L,feature_schema=NULL) {
@@ -44,7 +44,7 @@ pointnext_dataset <- function(blocks,sites,point_budget=4096L,feature_schema=NUL
   labels[!b$supervise[sel]]<--100L
  }
  dev<-model$parameters[[1]]$device
- list(x=torch_tensor(array(xyz,c(1,nrow(xyz),3)),dtype=torch_float(),device=dev),f=torch_tensor(array(t(features),c(1,ncol(features),nrow(features))),dtype=torch_float(),device=dev),y=torch_tensor(array(labels,c(1,length(labels))),dtype=torch_long(),device=dev),labels=labels)
+ list(x=torch::torch_tensor(array(xyz,c(1,nrow(xyz),3)),dtype=torch::torch_float(),device=dev),f=torch::torch_tensor(array(t(features),c(1,ncol(features),nrow(features))),dtype=torch::torch_float(),device=dev),y=torch::torch_tensor(array(labels,c(1,length(labels))),dtype=torch::torch_long(),device=dev),labels=labels)
 }
 .metrics_cm <- function(cm,classes) {
  div<-function(a,b)ifelse(b>0,a/b,NA_real_);tp<-diag(cm);precision<-div(tp,colSums(cm));recall<-div(tp,rowSums(cm));iou<-div(tp,rowSums(cm)+colSums(cm)-tp);f1<-div(2*tp,rowSums(cm)+colSums(cm))
@@ -65,9 +65,9 @@ evaluate_pointnext <- function(model,dataset,ignore=NULL,batch_size=1L) {
  pending<-list();pending_n<-integer();pending_points<-NA_integer_
  flush<-function() {
   if(!length(pending))return(invisible(NULL))
-  x<-torch_cat(lapply(pending,function(value)value$x),dim=1)
-  f<-torch_cat(lapply(pending,function(value)value$f),dim=1)
-  predictions<-with_no_grad(model(x,f)$argmax(dim=2))
+  x<-torch::torch_cat(lapply(pending,function(value)value$x),dim=1)
+  f<-torch::torch_cat(lapply(pending,function(value)value$f),dim=1)
+  predictions<-torch::with_no_grad(model(x,f)$argmax(dim=2))
   for(j in seq_along(pending)) {
    pred<-as.integer(predictions[j,]$cpu())[seq_len(pending_n[[j]])]
    truth<-pending[[j]]$labels[seq_len(pending_n[[j]])]
@@ -102,16 +102,17 @@ evaluate_pointnext <- function(model,dataset,ignore=NULL,batch_size=1L) {
 }
 
 .atomic_torch_save <- function(object,path) {
- dir.create(dirname(path),recursive=TRUE,showWarnings=FALSE);tmp<-paste0(path,'.tmp');torch_save(object,tmp)
+ dir.create(dirname(path),recursive=TRUE,showWarnings=FALSE);tmp<-paste0(path,'.tmp');torch::torch_save(object,tmp)
  if(file.exists(path)) {bak<-paste0(path,'.bak');if(file.exists(bak))unlink(bak);if(!file.rename(path,bak))stop('checkpoint is locked')}
  if(!file.rename(tmp,path))stop('checkpoint rename failed; recover .bak file')
 }
 save_pointnext <- function(model,path,optimizer=NULL,epoch=0L,scheduler=NULL,training=NULL,best=-Inf) {
- rng<-list(R=if(exists('.Random.seed',.GlobalEnv))get('.Random.seed',.GlobalEnv)else NULL,cpu=torch_get_rng_state(),cuda=if(cuda_is_available())cuda_get_rng_state()else NULL)
+ rng<-list(R=if(exists('.Random.seed',.GlobalEnv))get('.Random.seed',.GlobalEnv)else NULL,cpu=torch::torch_get_rng_state(),cuda=if(torch::cuda_is_available())torch::cuda_get_rng_state()else NULL)
  .atomic_torch_save(list(format='pointnextR-v1',config=model$config,model=model$state_dict(),optimizer=if(is.null(optimizer))NULL else optimizer$state_dict(),epoch=epoch,scheduler=scheduler,training=training,best=best,rng=rng),path);invisible(path)
 }
 load_pointnext <- function(path,device='cpu',resume=FALSE) {
- state<-torch_load(path,device=device);if(!identical(state$format,'pointnextR-v1'))stop('unsupported checkpoint format')
+ .cloudweaver_require_torch()
+ state<-torch::torch_load(path,device=device);if(!identical(state$format,'pointnextR-v1'))stop('unsupported checkpoint format')
  state$config<-.cloudweaver_canonical_config(state$config)
  state$config$feature_schema<-.cloudweaver_restore_schema_classes(state$config$feature_schema)
  cfg<-state$config;model<-.model(cfg);model$to(device=device);model$load_state_dict(state$model);model$eval()
@@ -134,14 +135,14 @@ train_pointnext <- function(model,training,validation,epochs=100L,lr=.01,min_lr=
  if(length(intersect(training_sites,validation_sites)))stop('Spatial leakage: training and validation share a site/plot')
  if(epochs<1 || max_epochs_this_run<1 || batch_size<1 || validation_batch_size<1 || validation_batch_size!=as.integer(validation_batch_size))stop('epochs and batch sizes must be positive')
  validation_batch_size<-as.integer(validation_batch_size)
- set.seed(seed);torch_manual_seed(seed)
+ set.seed(seed);torch::torch_manual_seed(seed)
  cfg<-list(epochs=as.integer(epochs),batch_size=as.integer(batch_size),validation_batch_size=validation_batch_size,lr=lr,min_lr=min_lr,weight_decay=weight_decay,class_weights=class_weights,ignore=ignore,label_smoothing=label_smoothing,augment=augment,seed=seed,training_sites=sort(unique(training_sites)),validation_sites=sort(unique(validation_sites)))
  cfg$objective<-list(loss=loss,focal_gamma=focal_gamma,lovasz_weight=lovasz_weight);cfg$selection_metric<-selection_metric
  if(!is.null(training$signature)||!is.null(validation$signature)||length(training$banks))cfg$datasets<-list(training=digest::digest(list(training$signature,training$blocks,training$banks,training$point_budget),algo='sha256'),validation=digest::digest(list(validation$signature,validation$blocks,validation$point_budget),algo='sha256'))
  if(!is.null(cfg$datasets))cfg$datasets$order_policy<-'epoch-seed-v1'
- opt<-optim_adamw(model$parameters,lr=lr,weight_decay=weight_decay);first<-1L;best<--Inf
+ opt<-torch::optim_adamw(model$parameters,lr=lr,weight_decay=weight_decay);first<-1L;best<--Inf
  if(!is.null(resume)) {
-  st<-torch_load(resume,device=model$parameters[[1]]$device)
+  st<-torch::torch_load(resume,device=model$parameters[[1]]$device)
   st$config<-.cloudweaver_canonical_config(st$config)
   st$config$feature_schema<-.cloudweaver_restore_schema_classes(st$config$feature_schema)
   if(is.null(st$training$objective))st$training$objective<-list(loss='ce',focal_gamma=2,lovasz_weight=1)
@@ -150,11 +151,11 @@ train_pointnext <- function(model,training,validation,epochs=100L,lr=.01,min_lr=
   if(!identical(st$config,model$config)||!identical(st$training,cfg))stop('resume configuration or spatial split mismatch')
   model$load_state_dict(st$model);opt$load_state_dict(st$optimizer);first<-st$epoch+1L;best<-st$best
   if(!is.null(st$rng$R))assign('.Random.seed',st$rng$R,.GlobalEnv)
-  torch_set_rng_state(st$rng$cpu$cpu());if(!is.null(st$rng$cuda)&&cuda_is_available())cuda_set_rng_state(lapply(st$rng$cuda,function(x)x$cpu()))
+  torch::torch_set_rng_state(st$rng$cpu$cpu());if(!is.null(st$rng$cuda)&&torch::cuda_is_available())torch::cuda_set_rng_state(lapply(st$rng$cuda,function(x)x$cpu()))
  }
  if(first>epochs)return(invisible(list(model=model,epoch=first-1L,best=best)))
  dev<-model$parameters[[1]]$device
- weights<-if(is.null(class_weights))NULL else torch_tensor(class_weights,dtype=torch_float(),device=dev)
+ weights<-if(is.null(class_weights))NULL else torch::torch_tensor(class_weights,dtype=torch::torch_float(),device=dev)
  if(!is.null(weights)&&length(class_weights)!=length(model$config$classes))stop('class_weights length mismatch')
  history<-list()
  for(epoch in seq.int(first,min(epochs,first+max_epochs_this_run-1L))) {
@@ -169,16 +170,16 @@ train_pointnext <- function(model,training,validation,epochs=100L,lr=.01,min_lr=
   for(group in groups) {
    vs<-lapply(group,function(i).block(epoch_training,i,model,TRUE,augment))
    if(length(unique(vapply(vs,function(x)x$x$size(2),integer(1))))!=1)stop('Training batches require equal crop point counts; pre-crop blocks or use batch_size=1')
-   v<-list(x=torch_cat(lapply(vs,function(x)x$x),dim=1),f=torch_cat(lapply(vs,function(x)x$f),dim=1),y=torch_cat(lapply(vs,function(x)x$y),dim=1))
+   v<-list(x=torch::torch_cat(lapply(vs,function(x)x$x),dim=1),f=torch::torch_cat(lapply(vs,function(x)x$f),dim=1),y=torch::torch_cat(lapply(vs,function(x)x$y),dim=1))
    if(length(ignore)) {ignored<-which(model$config$classes%in%ignore);for(j in ignored)v$y[v$y==j]<--100L}
    if(!as.logical(v$y$gt(0)$any()))next
    opt$zero_grad();logits<-model(v$x,v$f);objective<-.pointnext_objective(logits,v$y,weights,label_smoothing,loss,focal_gamma,lovasz_weight)
    if(!as.logical(objective$isfinite()))stop('nonfinite training loss')
-   objective$backward();nn_utils_clip_grad_norm_(model$parameters,10);opt$step();losses<-c(losses,as.numeric(objective$detach()$cpu()))
+   objective$backward();torch::nn_utils_clip_grad_norm_(model$parameters,10);opt$step();losses<-c(losses,as.numeric(objective$detach()$cpu()))
   }
   metrics<-evaluate_pointnext(model,validation,ignore,batch_size=validation_batch_size);score<-unname(metrics$macro[selection_metric]);if(!is.finite(score))stop('validation contains no eligible labels')
   host_memory<-tryCatch(.Call('pn_memory',PACKAGE='cloudweaveR'),error=function(error)c(working_set=NA_real_,peak_working_set=NA_real_,private_bytes=NA_real_))
-  gpu_peak_bytes<-tryCatch(if(cuda_is_available())torch::cuda_memory_stats()$allocated_bytes$all$peak else NA_real_,error=function(error)NA_real_)
+  gpu_peak_bytes<-tryCatch(if(torch::cuda_is_available())torch::cuda_memory_stats()$allocated_bytes$all$peak else NA_real_,error=function(error)NA_real_)
   epoch_seconds<-proc.time()[['elapsed']]-epoch_started
   improved<-score>best;if(improved)best<-score
   scheduler<-list(kind='cosine',epoch=epoch,lr=rate,total_epochs=epochs)

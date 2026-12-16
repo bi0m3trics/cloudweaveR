@@ -192,13 +192,13 @@ cloudweaver_bundle_model <- function(checkpoint,directory) {
  if(dir.exists(directory)&&length(list.files(directory,all.files=TRUE,no..=TRUE)))stop('Model bundle directory must be new or empty')
  dir.create(directory,recursive=TRUE,showWarnings=FALSE)
  target<-file.path(directory,'best.pt');if(!file.copy(checkpoint,target))stop('Checkpoint copy failed')
- state<-torch_load(target,device='cpu')
+ state<-torch::torch_load(target,device='cpu')
  if(!identical(state$format,'pointnextR-v1'))stop('Unsupported checkpoint format; use native R training checkpoints')
  original_sha256<-digest::digest(file=checkpoint,algo='sha256')
  canonical<-.cloudweaver_canonical_config(state$config)
  if(!identical(canonical,state$config)) {
   state$config<-canonical
-  torch_save(state,target)
+  torch::torch_save(state,target)
  }
  state$config$feature_schema<-.cloudweaver_restore_schema_classes(state$config$feature_schema)
  manifest<-list(source_sha256=original_sha256,format='cloudweaveR-model-v1',checkpoint='best.pt',sha256=digest::digest(file=target,algo='sha256'),config=state$config,epoch=state$epoch,cloudweaveR=as.character(utils::packageVersion('cloudweaveR')),torch=as.character(utils::packageVersion('torch')))

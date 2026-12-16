@@ -1,6 +1,6 @@
 # cloudweaveR architecture
 
-## Released semantic models (Windows 0.3.8)
+## Released semantic models (0.3.9 source; unchanged 0.3.8 weights)
 
 Both deployed networks are PointNeXt-S encoder-decoders. The point-operation coordinates are supplied separately from the feature tensor. Each network emits per-point class logits. Tree IDs come from downstream instance processing.
 
@@ -38,7 +38,10 @@ sampling, and training contracts.
 
 ## Runtime boundary
 
-Python and Conda are not runtime or build dependencies. The supported stack is:
+Python and Conda are not dependencies for package installation, native
+compilation, model loading, training or inference. The maintainer's existing
+Windows release-archive helpers use Python; see [releasing](releasing.md).
+The package stack is:
 
 1. R and the `cloudweaveR` API;
 2. R torch/Lantern and LibTorch for the network and optimizers;
@@ -57,20 +60,26 @@ toolchains.
 
 ### Input and catalog layer
 
-- Accept a `lidR::LAS`, one LAS/LAZ path, a vector of paths, or a
-  `lidR::LAScatalog`.
-- Preserve source point order, header metadata, CRS, classifications, standard
-  fields, and scalar Extra Bytes fields.
+- Public entry points accept a `lidR::LAS` or input paths, according to their
+  help pages. A LAScatalog is not a direct argument to `cloudweaver_segment()`;
+  partition/catalog scheduling must be performed by the caller.
+- Retain source order within the selected point subset and standard LAS fields.
+  Compact published schemas omit unrelated Extra Bytes fields; optional IVF can
+  remove forest points. Converted formats retain only supported converter fields.
 - Use catalog chunks plus acquisition-appropriate buffers for large ALS
   collections; independent TLS/MLS plots may use independent-file mode.
 - Never overwrite the input. Publish validated results transactionally.
 
 ### Preprocessing layer
 
-The checkpoint determines feature semantics and sampling. In the development forest workflow, PTD is the default terrain classifier. Select lidR CSF to use the training-time cloth parameters. Updated preprocessing uses a fresh work directory.
+The checkpoint determines learned features and sampling. PTD is the default
+forest inference terrain classifier. Select lidR CSF to use training-time cloth
+parameters. In 0.3.9, `ivf=FALSE` is the new raw inference default. TRUE restores
+the prior filter; weights still carry their historical training metadata. New
+default-off semantic accuracy has not been re-evaluated. Use a fresh work directory.
 
-`forest_tls_mls` retains the cloudweaveR contract: optional isolated-voxel
-filtering, CSF or PTD ground classification, HAG, 0.04 m voxel representatives,
+`forest_tls_mls` uses optional isolated-voxel filtering (off by default),
+CSF or PTD ground classification, HAG, 0.04 m voxel representatives,
 and deterministic 0.10 m covariance features. Verticality is
 `1 - abs(normal_z)` and invalid neighborhoods produce zeros.
 
@@ -87,14 +96,17 @@ The public transfer helper matches family and classes, adopts the checkpoint sch
 
 ### Output layer
 
-Each prediction writes:
+Depending on the entry point, outputs include:
 
-- a new LAS/LAZ retaining all source fields;
+- a new LAS/LAZ retaining standard fields of the retained points, with compact
+  semantic extra fields (not every input extra dimension);
 - `pred_label`, confidence, and optional family-specific probabilities;
 - per-file and combined CSV summaries;
 - confusion/per-class metrics when truth is present;
-- a provenance manifest containing source/model hashes and the complete
-  preprocessing contract.
+- workflow-specific restart/provenance records. Raw forest inventory records the
+  effective IVF choice; prediction work metadata distinguishes it from historical
+  checkpoint training preprocessing. There is no universal manifest/output set
+  shared by every entry point; see each help page.
 
 Forest postprocessing may additionally write tree instance IDs, tree-level CSV
 metrics, CloudCompare-friendly scalar fields, and QSM outputs when Arbor is
@@ -106,12 +118,15 @@ selected.
 engine avoids invalid tile-edge processing and provides maintained LAS/LAZ I/O,
 ground algorithms, spatial indexing, and forestry operations.
 
-`arbor` is an optional dependency for MLS/TLS classical segmentation and QSM.
-Its outputs can be used as an alternative workflow, model features, instance
-seeds, or a comparison/ensemble source. Arbor is not treated as a drop-in
-replacement for learned seven-class semantics or ALS classification.
+`arbor` is optional for semantic-only prediction and required for the documented
+forest inventory. Unmodified Arbor supplies passages, woody instances and QSMs;
+cloudweaveR owns the DBH/foliage adapters. These call public APIs and the checked
+internal `fit_circloid_cpp()` signature. The internal fitter is an explicit
+compatibility boundary, not a stable public Arbor API. See
+[compatibility](arbor-compatibility.md) and [references](references.md).
 
-Both packages are GPL-licensed. cloudweaveR will call their public APIs and
-declare dependencies; source will not be copied without an explicit license
-and attribution review.
+Dependencies retain their own licenses; they do not inherit cloudweaveR's MIT
+license. Release bundles must carry corresponding GPL source and notices.
+Semantic labels do not identify individual trees. Pairwise registration is
+described separately in [registration](registration.md).
 

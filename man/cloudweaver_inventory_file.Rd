@@ -5,7 +5,7 @@
 \usage{
 cloudweaver_inventory_file(input,model,output_dir,device='cuda',
     batch_size=16L,max_points=120000000,output_format=c('laz','las'),...,
-    ground_method=c('ptd','csf'),cache_prepared=FALSE,write_semantic=FALSE,write_cloudcompare=FALSE)
+    ground_method=c('ptd','csf'),cache_prepared=FALSE,write_semantic=FALSE,write_cloudcompare=FALSE,ivf=FALSE)
 }
 \arguments{
 \item{input}{One input LAS, LAZ, PTX, TXT, PLY or PCD path.}
@@ -17,6 +17,7 @@ cloudweaver_inventory_file(input,model,output_dir,device='cuda',
 \item{output_format}{Attributed point-cloud format.}
 \item{ground_method}{Ground classifier for the cloudweaveR forest voxel checkpoint. PTD uses progressive TIN densification. Select CSF to reproduce the checkpoint's training preprocessing. Use separate work directories for the two methods.}
 \item{cache_prepared}{Write the full prepared forest LAS to full-features.rds for reuse. Defaults to FALSE. Compatible existing caches can still be read.}
+\item{ivf}{Optional forest isolated-voxel filtering, off by default. TRUE restores prior filtering and can remove points. The choice is saved in preprocessing/restart metadata and the inventory manifest.}
 \item{write_cloudcompare}{Also write a native CloudCompare BIN scene containing the attributed cloud and DBH bands and labels for accepted trees. Requires CloudCompare.}
 \item{write_semantic}{Also export a separate semantic-only LAZ. Defaults to FALSE. The final inventory cloud includes semantic predictions and tree IDs.}
 \item{...}{Named controls for cloudweaver_inventory_las.}

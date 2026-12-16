@@ -49,3 +49,12 @@ jobs:
       - name: Run native helper and inventory regressions
         shell: Rscript {0}
         run: source("tools/test-source.R")
+      - name: Check documentation links, syntax and release metadata
+        shell: Rscript {0}
+        run: source("tools/check-documentation.R")
+      - name: Check fresh-session startup with missing runtime and CUDA 13.3
+        shell: Rscript {0}
+        run: source("tools/test-startup.R")
+      - name: Check installer activation contracts
+        shell: Rscript {0}
+        run: source("tools/test-installer.R")

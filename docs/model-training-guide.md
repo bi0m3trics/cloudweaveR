@@ -1,11 +1,29 @@
-# Train and fine-tune CloudWeaveR models
+# Train and fine-tune cloudweaveR models
 
 Use the Windows deployment for its native backend and checkpoints. Run the examples in R, or save the relevant blocks in order as an R script and run `Rscript.exe train.R` from PowerShell. The examples target the 0.3.8 forest and WUI models. See the [released architectures](architecture.md) for channel order, neighborhoods, class codes and checkpoint identities.
+
+This guide targets the 0.3.9 source and unchanged released weights. The repository
+is public; published release assets supply the checkpoints and runtime. Until
+0.3.9 is published, activate the version actually installed. `epochs=100L` below
+is an example; replace it with the desired total epoch horizon. Training and
+loading native checkpoints use R torch, with no Python or arbitrary `.pth` import.
+
+**IVF choice:** raw forest inference now defaults to `ivf=FALSE`. Imported legacy
+training cells retain their existing preprocessing; changing a prediction flag
+does not rebuild training data. Record whether new labeled blocks were prepared
+with IVF and compare matching inference choices on held-out sites. The previous
+weights were trained with IVF. Use `ivf=TRUE, ground_method="csf"` for the prior
+raw preprocessing choices. See [preprocessing](preprocessing.md).
+
+Seeds control R/torch sampling and saved RNG state, but CUDA kernels and parallel
+reductions can be nondeterministic. Resume metadata is not a guarantee of bitwise
+identity across devices, drivers or library versions. Compare held-out metrics
+and record the exact runtime alongside the seed.
 
 ## Start a session
 
 ```r
-install_dir <- file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.8")
+install_dir <- file.path(Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.9")
 source(file.path(install_dir, "activate.R"))
 library(cloudweaveR)
 family <- "forest_tls_mls"  # or "wui_als"
@@ -105,7 +123,14 @@ scores <- evaluate_pointnext(best, test)
 print(scores$per_class)
 print(scores$confusion)   # reference rows, predicted columns
 print(scores$accuracy)
-segment_lidar("D:/lidar/new-scan.laz", best, output = "D:/results/new-scan-semantic.laz")
+if (family == "forest_tls_mls") {
+  source("examples/lo1-common.R") # source checkout root
+  inputs <- lo1_inputs()
+  segment_lidar(inputs[["C"]], best, output="results/LO-1/new-model-semantic.laz")
+} else {
+  message("Use a held-out ALS file for WUI inference; LO-1 is a TLS example.")
+}
+# The released forest voxel model supports ivf=TRUE for legacy filtering.
 ```
 
 The default selection metric is validation macro IoU. Compare the base model and the fine-tuned model on the same held-out blocks. Crop metrics and full-scan metrics can differ because deployment samples and combines predictions spatially. The forest inventory workflow can subsequently assign tree IDs with Arbor. Both neural networks train on semantic targets.

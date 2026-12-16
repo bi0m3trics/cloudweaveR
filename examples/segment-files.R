@@ -1,15 +1,16 @@
-# cloudweaveR 0.3.8: edit these paths and Source in RStudio, or use Rscript.
-mls_tls_laz <- NULL # e.g. "D:/lidar/forest.laz"
+# cloudweaveR 0.3.9: edit these paths and Source in RStudio, or use Rscript.
+mls_tls_laz <- NULL # e.g. file.path("examples","LO-1-C - Cloud.laz") after lo1_inputs()
 als_laz <- NULL     # e.g. "D:/lidar/airborne.laz"
 output_directory <- "segmentations"
 
 segment_laz_files <- function(
     mls_tls = NULL, als = NULL, output_dir = "segmentations",
     installation_dir = Sys.getenv("CLOUDWEAVER_HOME", file.path(
-      Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.8")),
+      Sys.getenv("LOCALAPPDATA"), "cloudweaveR", "0.3.9")),
     models_dir = file.path(installation_dir, "models"), device = "cuda",
     threads = 8L, forest_batch_size = 16L, als_batch_size = 2L,
-    max_points = 120000000, als_intensity_encoding = NULL) {
+    max_points = 120000000, als_intensity_encoding = NULL, ivf = FALSE) {
+  if(!is.logical(ivf)||length(ivf)!=1L||is.na(ivf))stop('ivf must be TRUE or FALSE')
   inputs <- list(forest_tls_mls = mls_tls, wui_als = als)
   inputs <- inputs[!vapply(inputs, is.null, logical(1))]
   if (!length(inputs)) stop("Supply mls_tls and/or als.")
@@ -25,7 +26,7 @@ segment_laz_files <- function(
   if (file.exists(activation)) source(activation)
   for (p in c("cloudweaveR", "torch", "lidR", "digest", "jsonlite"))
     if (!requireNamespace(p, quietly=TRUE)) stop("Run cloudweaveR-Setup.exe install first; missing ",p)
-  if (utils::packageVersion("cloudweaveR") < "0.3.8") stop("Install cloudweaveR 0.3.8 or newer.")
+  if (utils::packageVersion("cloudweaveR") < "0.3.9") stop("Install cloudweaveR 0.3.9 or newer.")
   if (startsWith(device,"cuda") && !torch::cuda_is_available())
     stop("CUDA is unavailable. Run the installer GPU check or explicitly select device='cpu'.")
   inputs <- lapply(inputs, normalizePath, winslash="/", mustWork=TRUE)
@@ -58,6 +59,7 @@ segment_laz_files <- function(
     result <- cloudweaveR::segment_lidar(
       job$input,model,output=job$output,work_dir=job$work,
       threads=as.integer(threads),max_points=max_points,
+      ivf=if(job$family=="forest_tls_mls")ivf else FALSE,
       batch_size=as.integer(if(job$family=="forest_tls_mls")forest_batch_size else als_batch_size))
     finished <- proc.time()[["elapsed"]]
     stopifnot(all(result@data$pred_label %in% model$config$classes),
@@ -76,6 +78,7 @@ segment_laz_files <- function(
     metadata <- list(summary=record,checkpoint=normalizePath(job$checkpoint,winslash="/"),
       checkpoint_sha256=digest::digest(file=job$checkpoint,algo="sha256"),
       package=as.character(utils::packageVersion("cloudweaveR")),device=device,
+      ivf=if(job$family=="forest_tls_mls")ivf else FALSE,
       intensity=if(uses_intensity)model$config$feature_schema$intensity else NULL,
       inference_contract=model$config$inference_contract,classes=legend,
       timing_definition="Wall seconds. Processing includes LAS/LAZ I/O, preprocessing, features, prediction and export; model loading is reported separately.")
@@ -91,14 +94,15 @@ segment_laz_files <- function(
 
 segment_cli <- function(args=commandArgs(trailingOnly=TRUE)) {
   if (!length(args) || "--help" %in% args) {
-    cat('Usage: Rscript segment-files.R --mls="D:/forest.laz" --als="D:/airborne.laz" --output="D:/results"\n',
+    cat('Usage (repo root): Rscript examples/segment-files.R --mls="examples/LO-1-C - Cloud.laz" --output="results/LO-1"\n',
+        'For LO-1, first source examples/lo1-common.R and call lo1_inputs(). ALS inputs require an ALS cloud.\n',
         'Either input is optional. Options: --install-dir=PATH --models=PATH --device=cuda|cpu\n',
-        '--threads=8 --forest-batch=16 --als-batch=2 --max-points=120000000 [--als-intensity=uint16|uint8 (custom intensity models only)]\n',sep='')
+        '--threads=8 --forest-batch=16 --als-batch=2 --max-points=120000000 --ivf=FALSE [--als-intensity=uint16|uint8 (custom intensity models only)]\n',sep='')
     return(invisible(NULL))
   }
   keys <- c(mls="mls_tls",als="als",output="output_dir","install-dir"="installation_dir",
             models="models_dir",device="device",threads="threads","forest-batch"="forest_batch_size",
-            "als-batch"="als_batch_size","max-points"="max_points","als-intensity"="als_intensity_encoding")
+            "als-batch"="als_batch_size","max-points"="max_points","als-intensity"="als_intensity_encoding",ivf="ivf")
   values <- list()
   for (arg in args) {
     if (!grepl('^--[^=]+=',arg)) stop('Use --name=value: ',arg)
@@ -106,6 +110,10 @@ segment_cli <- function(args=commandArgs(trailingOnly=TRUE)) {
     if (!name %in% names(keys) || keys[[name]] %in% names(values)) stop('Unknown or repeated option: ',name)
     value <- sub('^--[^=]+=','',arg)
     if(name %in% c('threads','forest-batch','als-batch','max-points'))value<-as.numeric(value)
+    if(name=='ivf') {
+      if(!tolower(value)%in%c('true','false'))stop('--ivf must be TRUE or FALSE')
+      value<-tolower(value)=='true'
+    }
     values[[keys[[name]]]] <- value
   }
   do.call(segment_laz_files,values)

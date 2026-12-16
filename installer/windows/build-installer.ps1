@@ -66,6 +66,10 @@ if ($PreparedPayload) {
     if ($LASTEXITCODE -ne 0) { throw 'Staging tested dependencies, runtime and checkpoints failed.' }
 }
 $deployment = Get-Content -Raw (Join-Path $payloadRoot 'deployment.json') | ConvertFrom-Json
+if ($deployment.package -ne $version -or $deployment.torch -ne '0.17.0' -or $deployment.libtorch -ne '2.8.0+cu128') {
+    throw 'Prepared deployment does not match this package version and pinned Torch stack.'
+}
+Copy-Item -LiteralPath (Join-Path $payloadRoot 'deployment.json') -Destination $outputRoot
 $componentArgs = @()
 if ($RuntimeComponents) {
     foreach ($kind in @('dependencies','runtime')) {
@@ -97,7 +101,17 @@ try {
     & $RExe CMD build $sourceRoot
     if ($LASTEXITCODE -ne 0) { throw 'Source package build failed.' }
     $source = Join-Path $buildRoot "cloudweaveR_$version.tar.gz"
-    & $RExe CMD INSTALL --build --preclean "--library=$library" $source
+    # Keep the distributable source tarball free of precompiled executables.
+    # Add the verified MSVC/CUDA DLL only to a separate binary-package source.
+    $binaryParent = Join-Path $buildRoot 'binary-source'
+    New-Item -ItemType Directory -Force $binaryParent | Out-Null
+    & $rscript -e 'a<-commandArgs(TRUE);utils::untar(a[1],exdir=a[2])' $source $binaryParent
+    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare clean binary-package source.' }
+    $binarySource = Join-Path $binaryParent 'cloudweaveR'
+    $nativeDestination = Join-Path $binarySource 'inst/native/win-x64'
+    New-Item -ItemType Directory -Force $nativeDestination | Out-Null
+    Copy-Item -LiteralPath (Join-Path $sourceRoot 'inst/native/win-x64/pointnext_native.dll') -Destination $nativeDestination
+    & $RExe CMD INSTALL --build --preclean "--library=$library" $binarySource
     if ($LASTEXITCODE -ne 0) { throw 'Windows binary package build failed.' }
     $binary = Join-Path $buildRoot "cloudweaveR_$version.zip"
     if (-not (Test-Path -LiteralPath $binary)) { throw 'Windows binary not produced.' }
@@ -119,6 +133,18 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'examples/inventory-file.R') -
 Copy-Item (Join-Path $packageWindows 'runtime.R') $outputRoot
 Copy-Item (Join-Path $repositoryRoot 'THIRD_PARTY.md') $outputRoot
 Copy-Item -LiteralPath $arborSource,$rlasSource -Destination (Join-Path $outputRoot 'assets')
+$provenance = [ordered]@{
+    version = $version
+    git_head = (& git -C $repositoryRoot rev-parse HEAD)
+    git_dirty = [bool](& git -C $repositoryRoot status --porcelain)
+    built_utc = [DateTime]::UtcNow.ToString('o')
+    source_archive_sha256 = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+    binary_package_sha256 = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
+    native_backend_sha256 = (Get-FileHash -LiteralPath (Join-Path $sourceRoot 'inst/native/win-x64/pointnext_native.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
+    runtime_reused_components = [bool]$RuntimeComponents
+    validation = 'Build completed; inspect installation.json from target setup tests. Compiled architectures do not certify other GPUs.'
+}
+$provenance | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $outputRoot 'PROVENANCE.json') -Encoding utf8
 & (Join-Path $scriptRoot 'finalize-release.ps1') -OutputDirectory $outputRoot -Archive:(!$SkipArchive)
 
 if ($Offline) {

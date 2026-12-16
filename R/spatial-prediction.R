@@ -7,8 +7,8 @@
 }
 .spatial_submit <- function(model,packed) {
  dev<-model$parameters[[1]]$device
- with_no_grad({model(torch_tensor(packed$xyz,dtype=torch_float(),device=dev),
-                     torch_tensor(packed$features,dtype=torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))})
+ torch::with_no_grad({model(torch::torch_tensor(packed$xyz,dtype=torch::torch_float(),device=dev),
+                     torch::torch_tensor(packed$features,dtype=torch::torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))})
 }
 .predict_spatial_tiles <- function(model,manifest,output_dir,point_budget,batch_size,
                                    contract,votes,cache_mb,tiles=manifest$tiles,
@@ -18,7 +18,7 @@
  started<-clock();f<-model$config$in_channels;tile_size<-contract$core_size
  cache<-.Call('pn_spatial_cache_create',as.integer(f+4L),as.double(cache_mb*1024^2),PACKAGE='cloudweaveR')
  # Hash membership replaces repeated scans of the entire tile-name vector.
- membership<-list2env(setNames(rep(list(TRUE),length(manifest$tiles)),manifest$tiles),hash=TRUE,parent=emptyenv())
+ membership<-list2env(stats::setNames(rep(list(TRUE),length(manifest$tiles)),manifest$tiles),hash=TRUE,parent=emptyenv())
  metrics<-list(crops=0L,batches=0L,tiles=0L,prepare_seconds=0,pack_seconds=0,
                submit_seconds=0,collect_seconds=0,write_seconds=0,max_batch=0L,singleton_batches=0L)
  queue<-list();pending<-NULL;model$eval()

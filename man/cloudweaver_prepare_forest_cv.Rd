@@ -30,10 +30,26 @@ cloudweaver_prepare_forest_cv(
 
 \item{folds}{Number of grouped source-plot folds.}
 
+\item{point_budget}{Points per training crop.}
+
+\item{crops_per_cell}{Reference crops sampled per source cell and bank.}
+
+\item{rare_crops_per_cell}{Rare-class core crops sampled per cell and bank.}
+
+\item{context_radius}{Horizontal context radius in meters.}
+
+\item{core_radius}{Supervised rare-anchor core radius in meters.}
+
 \item{hybrid_rare_fraction}{Fraction of each hybrid epoch bank drawn from
 rare-class-centered, core-supervised crops.}
 
 \item{rare_classes}{Forest class codes used for rare anchors.}
+
+\item{banks}{Number of reproducible crop banks.}
+
+\item{threads}{Native geometry worker count.}
+
+\item{seed}{Reproducible split and crop seed.}
 }
 \value{
 Fold datasets and an auditable preparation contract.

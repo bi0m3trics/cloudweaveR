@@ -24,6 +24,24 @@ test_that("IVF includes all 27 adjacent cells and counts repeated points", {
   expect_identical(native_ground("pn_ivf_keep",p,.01,1L)$keep, c(TRUE,TRUE,TRUE,TRUE,FALSE))
 })
 
+test_that("optional IVF retains isolated points unless explicitly enabled", {
+  skip_if_not_installed("lidR")
+  las <- lidR::LAS(data.frame(X=c(rep(0,256),10),Y=c(rep(0,256),10),
+    Z=rep(0,257),Intensity=seq_len(257)),check=FALSE)
+  apply <- cloudweaveR:::.cloudweaver_apply_ivf
+  off <- apply(las)
+  expect_equal(off@data,las@data)
+  expect_false(attr(off,"cloudweaver_ivf")$enabled)
+  expect_equal(attr(off,"cloudweaver_ivf")$removed_points,0)
+  on <- apply(las,TRUE)
+  expect_equal(on$Intensity,seq_len(256))
+  expect_true(attr(on,"cloudweaver_ivf")$enabled)
+  expect_equal(attr(on,"cloudweaver_ivf")$removed_points,1)
+  for(bad in list(NULL,NA,1,"FALSE",c(TRUE,FALSE)))
+    expect_error(apply(las,bad),"ivf must be TRUE or FALSE")
+  expect_error(cloudweaver_segment(las,list(config=list()),ivf=TRUE),"released forest voxel")
+})
+
 test_that("float32 boundaries and per-axis centering are explicit", {
   expect_identical(native_ground("pn_float32",c(16777217,.5)), c(16777216,.5))
   # Sequential float32 sum loses the middle 1 before the final subtraction.

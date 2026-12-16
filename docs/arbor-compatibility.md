@@ -1,12 +1,17 @@
 # Stock Arbor compatibility and maintained R adapters
 
-cloudweaveR 0.3.1 uses **unmodified Arbor 1.1.5**, installed from
+cloudweaveR 0.3.9 continues to use **unmodified Arbor 1.1.5**, installed from
 https://github.com/r-lidar/arbor at commit
 `a2b487f4a23236a42eec50cb6583a5eae15593ed`. It does not require a fork, patched
 DLL, `assignInNamespace()`, or modifications to the user's Arbor installation.
 `tools/install-arbor.R` installs that unmodified source. The offline bundle
 includes its binary and corresponding GPL source. Historical 0.3.0 patches are
 not applied or bundled in the current deployment.
+
+Arbor is authored by Jean-Romain Roussel and licensed GPL (>=3). Cite its
+software version alongside cloudweaveR; see [references](references.md).
+Raw inventory now defaults to `ivf=FALSE`; use `ivf=TRUE` for the previous
+outlier-filtering choice. This changes the input to Arbor, not Arbor's own code.
 
 ## What cloudweaveR maintains
 

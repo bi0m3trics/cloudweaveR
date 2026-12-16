@@ -1,3 +1,50 @@
+# cloudweaveR 0.3.9
+
+- Complete fresh-machine setup with explicit installed runtime/backend/model
+  paths, stable activation, installation receipts, prerequisite diagnostics and
+  CUDA forward checks for both released models. Add custom destination/asset
+  source flags and release provenance/checksum inventories.
+
+- Let source-installed LO-1 semantic examples find weights through
+  `CLOUDWEAVER_FOREST_MODEL` or the checkout's model folder as well as release
+  activation. Validate model setup before producing input crops/output folders.
+
+- Load torch lazily and create neural module classes only when requested, so
+  library(cloudweaveR) and runtime setup work without LibTorch installed. Disable
+  implicit torch downloads, select supported CUDA 12.8 before torch loads, retain
+  CPU selection and add project-local startup configuration for RStudio/pkgload.
+  Runtime discovery checks matching build metadata; actual torch/native checks
+  are still required before neural execution. Installer activation now records
+  CUDA and automatic-install settings explicitly.
+
+- Prepare documentation and metadata for the public GitHub repository and next
+  Windows release. Source, checkpoints and runtime assets remain separate
+  distributions. Version 0.3.9 assets must be built and published before the
+  corresponding installer URLs can work.
+- Make isolated-voxel filtering optional and **off by default** for raw forest
+  inference and inventory. Set `ivf=TRUE` to restore the prior 0.01 m / 27-cell
+  filter. Record the choice in preprocessing and inventory manifests and reject
+  incompatible restart caches, including older forest caches. The released
+  weights are unchanged and were trained with IVF; default-off inference has not
+  been re-evaluated for semantic accuracy. The 0.04 m model representative grid
+  remains unchanged and maps predictions back to all retained source points.
+- Document PTD versus training-time CSF, compact output fields, host-memory
+  limits, pairwise registration outputs and CPU/GPU boundaries.
+- Add Arbor software provenance and citations, a maintainer release checklist,
+  CUDA 13.3 troubleshooting, and measured ABCO/PIPO registration validation.
+- Ship the maintainer-supplied LO-1 four-scan ZIP in Git, with SHA-256 manifest,
+  separate geometry/semantic registration, central-cloud segmentation and
+  optional inventory examples. Support a shared XY window; avoid duplicate
+  references in four-scan output. Keep raw LAZ files/results ignored and exclude
+  the ZIP from the R package. Retire the two obsolete standard examples.
+- Correct Python dependency statements: package installation, native compilation
+  and R workflows do not require Python; existing maintainer release-archive
+  helpers do.
+- Correct legacy reference-stream batch flushing to use the crop queue rather
+  than an undefined variable. Add CPU regressions for batching, complete coverage
+  and probability reduction in both reference modes. Require the Arbor 1.1.5 API,
+  including qsm_treeid, and repair older help-usage/argument mismatches.
+
 # cloudweaveR 0.3.8
 
 - Restore historical release notes in the Windows installer and package.
@@ -66,7 +113,9 @@ WUI ALS exports `pred_label`, `pred_conf`, and `hag`, with no foliage-specific s
 
 The offline Windows bundle contains stock dependencies, matching source archives,
 both models, scripts and documentation. Install into a fresh private library.
-See `docs/instance-attachment-validation.md` for the LO-03 validation results.
+The historical LO-03 validation report was an external work artifact, not
+included in this source tree. See `docs/arbor-integration.md` for the maintained
+inventory contract.
 
 # cloudweaveR 0.3.0
 

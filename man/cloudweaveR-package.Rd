@@ -5,6 +5,7 @@
 \docType{package}
 \title{cloudweaveR lidar workflows}
 \description{Start with the workflow matching your scan and intended output. Distances are in meters.}
+\details{Public source and release assets are available at \url{https://github.com/bi0m3trics/cloudweaveR}. Raw forest segmentation/inventory now default to ivf=FALSE, retaining isolated returns. Set ivf=TRUE to restore the previous filter. The old weights were trained with IVF; semantic accuracy with the new default has not been re-evaluated. See the installed preprocessing/release guides and citation("cloudweaveR"). Arbor supplies woody instances and QSM reconstruction; cite citation("arbor") when using inventory.}
 \section{Classify and inspect scans}{\itemize{
 \item \code{\link{segment_lidar}}: Classify one LAS or LAZ file.
 \item \code{\link{cloudweaver_predict}}: Classify several lidar files with one checkpoint.

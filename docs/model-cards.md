@@ -10,10 +10,21 @@ they are intentionally absent from Git history. The model manifest/checksum,
 feature schema, preprocessing and inference contract travel together. The weaker
 100-epoch forest experiment is not the default release checkpoint.
 
-TLS/MLS processing uses native cloudweaveR IVF, ground/HAG and features;
-the migration was checked for label agreement and native preprocessing parity.
+The forest checkpoint's historical training/migration contract includes native
+IVF, ground/HAG and features; migration was checked for label agreement and
+preprocessing parity. Version 0.3.9 defaults to `ivf=FALSE` for raw inference;
+set `ivf=TRUE` to restore filtering. New default-off semantic accuracy has not
+been re-evaluated, and the historical parity result does not validate this
+changed preprocessing. PTD is the inference default; select CSF for the original
+cloth settings. Weights, class order and 0.04 m model sampling are unchanged.
 The released WUI PointNeXt-S checkpoint uses centered XYZ coordinates in meters. Each 50-meter core uses a 5-meter buffer and an 8,192-point cap. The model adds pred_label and pred_conf. Intensity is preserved as a source attribute and is never a predictor for these weights. Epoch 99 was selected by validation mIoU from the completed 500-epoch DALES run. Full-resolution evaluation across all 11 official test tiles yielded 62.73% mean IoU and 95.33% overall accuracy.
 For experimental WUI models that use intensity, declare the sensor encoding explicitly.
+
+The WUI test scores above are historical evaluation results for the unchanged
+XYZ checkpoint, not a new benchmark of 0.3.9. Neither released checkpoint uses
+intensity. Default-off IVF tests establish point retention and cache safety,
+not semantic F1/IoU or survey accuracy. The public repository supplies source;
+weights and matching manifests are separate published release assets.
 
 `pred_conf` is retained for both families. It is the model's predicted score,
 not a field-calibrated probability or a substitute for review at new sites.

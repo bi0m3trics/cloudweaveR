@@ -1,8 +1,8 @@
 # Public indices are 1-based; 0 means absent. Native indices are 0-based/-1.
 .lengths <- function(x,lengths=NULL) {
- if(is.null(lengths)) torch_full(c(x$size(1)),x$size(2),dtype=torch_long(),device=x$device)
- else if(inherits(lengths,'torch_tensor')) lengths$to(device=x$device,dtype=torch_long())$contiguous()
- else torch_tensor(lengths,dtype=torch_long(),device=x$device)
+ if(is.null(lengths)) torch::torch_full(c(x$size(1)),x$size(2),dtype=torch::torch_long(),device=x$device)
+ else if(inherits(lengths,'torch_tensor')) lengths$to(device=x$device,dtype=torch::torch_long())$contiguous()
+ else torch::torch_tensor(lengths,dtype=torch::torch_long(),device=x$device)
 }
 pointnext_fps <- function(x,n,lengths=NULL) .pn(1L,x,.lengths(x,lengths),k=n)+1L
 pointnext_ball_query <- function(x,q,radius,k=32L,lengths=NULL,query_lengths=NULL) .pn(2L,x,q,.lengths(x,lengths),.lengths(q,query_lengths),k=k,r=radius)+1L

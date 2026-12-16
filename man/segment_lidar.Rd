@@ -10,14 +10,15 @@ segment_lidar(input, model, output = NULL, device = "cuda", ...)
 \item{model}{Native checkpoint path or loaded forest or WUI model.}
 \item{output}{New LAS or LAZ path. The default appends _segmented.laz to the input stem.}
 \item{device}{Torch device for the model, for example "cuda" or "cpu".}
-\item{...}{Named inference options for cloudweaver_segment(), including threads, batch_size and max_points.}
+\item{...}{Named options for cloudweaver_segment(), including ivf (FALSE by default), ground_method, threads, batch_size and max_points.}
 }
 \note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
-\value{The segmented lidR LAS object. The function also writes the requested LAS or LAZ. Forest output includes pred_label, pred_conf, hag in meters, and foliage_prob (the class-4 probability). cloudweaveR forest inference retains the points that pass its isolated-voxel filter.}
+\value{The segmented lidR LAS object and requested LAS/LAZ. Forest fields include pred_label, pred_conf, hag in meters, and foliage_prob (class-4 probability). Forest IVF is off by default; ivf=TRUE retains only points passing the isolated-voxel filter. Compact exports retain standard fields but omit other input extra dimensions.}
 \examples{
 \dontrun{
-segment_lidar("forest.laz", "models/forest_tls_mls/best.pt")
-segment_lidar("airborne.laz", "models/wui_als/best.pt")
+source("examples/lo1-common.R") # run from source checkout root
+inputs <- lo1_inputs()
+segment_lidar(inputs[["C"]], lo1_forest_model(), output="results/LO-1/central-semantic.laz")
 }
 }
 \seealso{\code{\link{cloudweaver_segment}}, \code{\link{cloudweaver_predict}}}

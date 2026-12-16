@@ -30,3 +30,6 @@
 ^site-work$
 
 ^examples/.*[.](las|laz)$
+^examples/LO-1-scans[.]zip$
+^[.]Rprofile$
+^inst/native/.*[.]dll$

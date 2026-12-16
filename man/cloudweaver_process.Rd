@@ -13,7 +13,8 @@ cloudweaver_process(
   instances = FALSE,
   overwrite = FALSE,
   threads = 8L,
-  ...
+  ...,
+  write_semantic = FALSE
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ cloudweaver_process(
 \item{threads}{Native/lidR worker count.}
 
 \item{...}{Prediction controls passed to [cloudweaver_segment()].}
+
+\item{write_semantic}{Also export a classified cloud when producing forest instances.}
 }
 \value{
 Per-file workflow summary.

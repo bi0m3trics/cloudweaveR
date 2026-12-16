@@ -10,7 +10,8 @@ cloudweaver_preprocess_forest(
   spec = cloudweaver_model_spec("forest_tls_mls"),
   stage_dir = tempdir(),
   overwrite = FALSE,
-  threads = 8L
+  threads = 8L,
+  ivf = FALSE
 )
 }
 \arguments{
@@ -24,6 +25,8 @@ cloudweaver_preprocess_forest(
 has been staged and validated.}
 
 \item{threads}{Native/lidR worker count.}
+
+\item{ivf}{Apply isolated-voxel filtering. Defaults to FALSE to retain points.}
 }
 \value{
 A publication and preprocessing record.

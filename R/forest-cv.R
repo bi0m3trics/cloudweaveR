@@ -28,7 +28,7 @@
 }
 
 .cloudweaver_plot_folds <- function(rows, folds, seed) {
-  totals <- aggregate(points ~ plot, rows, sum)
+  totals <- stats::aggregate(points ~ plot, rows, sum)
   set.seed(seed)
   totals$tie <- runif(nrow(totals))
   totals <- totals[order(-totals$points, totals$tie), , drop = FALSE]
@@ -114,6 +114,14 @@
 #' @param output_dir New or resumable preparation directory.
 #' @param feature_preset `"eigen7"` or expanded `"eigen12"` geometry.
 #' @param folds Number of grouped source-plot folds.
+#' @param point_budget Points per training crop.
+#' @param crops_per_cell Reference crops sampled per source cell and bank.
+#' @param rare_crops_per_cell Rare-class core crops sampled per cell and bank.
+#' @param context_radius Horizontal context radius in meters.
+#' @param core_radius Supervised rare-anchor core radius in meters.
+#' @param banks Number of reproducible crop banks.
+#' @param threads Native geometry worker count.
+#' @param seed Reproducible split and crop seed.
 #' @param hybrid_rare_fraction Fraction of each hybrid epoch bank drawn from
 #'   rare-class-centered, core-supervised crops.
 #' @param rare_classes Forest class codes used for rare anchors.

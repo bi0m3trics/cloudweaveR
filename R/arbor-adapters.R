@@ -2,8 +2,9 @@
 # See docs/arbor-compatibility.md for the maintained API surface and tests.
 .cw_arbor_api <- function() {
   if(!requireNamespace('arbor',quietly=TRUE))stop('Install Arbor from r-lidar/arbor on GitHub.')
-  required<-c('segment_semantic','find_seeds','segment_instance','qsf','qsm_dbh','qsm_volume')
-  if(!all(required%in%getNamespaceExports('arbor')))stop('Unsupported Arbor public API; see arbor-compatibility.md.')
+  required<-c('segment_semantic','find_seeds','segment_instance','transfer_attributes',
+              'qsf','qsf_log','qsm_dbh','qsm_treeid','qsm_volume')
+  if(!all(required%in%getNamespaceExports('arbor')))stop('Unsupported Arbor public API. Install pinned Arbor 1.1.5; see docs/arbor-compatibility.md.')
   fit<-get0('fit_circloid_cpp',envir=asNamespace('arbor'),inherits=FALSE)
   if(!is.function(fit)||!identical(names(formals(fit)),c('x','from','to','tolerance','complexity')))
     stop('Arbor Orbicular API changed or is unavailable; see arbor-compatibility.md.')

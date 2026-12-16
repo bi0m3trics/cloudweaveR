@@ -17,9 +17,12 @@ register_tls_scans(reference, tobealigned, output=NULL, max_distance=10,
 }
 \note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
 \value{An invisible list with output and report paths. PointSourceID identifies the reference (1) and moving station (2).}
+\details{The cloud contains reference points followed by transformed moving points. Only the implemented common standard fields and shared semantic fields are copied; arbitrary extra dimensions and original PointSourceID values are not preserved. The JSON second-scan transform maps original moving coordinates into the original reference frame. Geometric fitting is CPU work. The large record-streaming validation workflow described in the repository is a separate wrapper, not this in-memory API.}
 \examples{
 \dontrun{
-register_tls_scans("center.laz", "station.laz", output = "aligned.laz")
+source("examples/lo1-common.R") # source checkout root
+inputs <- lo1_inputs()
+register_tls_scans(inputs[["C"]], inputs[["1"]], output="results/LO-1-pair.laz")
 }
 }
 \seealso{\code{\link{register_tls_scans_semantic}}}

@@ -22,7 +22,9 @@ cloudweaver_voxel_sample <- function(xyz,voxel_size=.14,origin=c(0,0,0)) {
  result$voxel_size<-voxel_size;result$origin<-origin;result
 }
 
-cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudweaveR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,voxel_size=NULL,voxel_origin=c(0,0,0),voxel_features=c('full','voxel'),spatial_engine=c('batched','reference'),reference_batch_size=2L,ground_method=c('ptd','csf'),cache_prepared=FALSE) {
+cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudweaveR-'),spatial_votes=3L,threads=8L,max_points=2e7,read_points=32768L,memory_budget_mb=256,batch_size=2L,voxel_size=NULL,voxel_origin=c(0,0,0),voxel_features=c('full','voxel'),spatial_engine=c('batched','reference'),reference_batch_size=2L,ground_method=c('ptd','csf'),cache_prepared=FALSE,ivf=FALSE) {
+ ivf<-.cloudweaver_ivf_flag(ivf)
+ if(ivf&&!.cloudweaver_forest_voxel_contract(model$config$voxel_contract))stop('ivf=TRUE is supported only for the released forest voxel workflow')
  if(.cloudweaver_uses_wui_blocks(model$config)) {
   if(!is.null(voxel_size))stop('Buffered WUI inference uses its saved 15 cm sampling grid')
   return(.cloudweaver_segment_wui_blocks(las,model,output,threads,max_points))
@@ -32,7 +34,7 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
  if(.cloudweaver_forest_voxel_contract(saved)) {
   if(!is.null(voxel_size))stop('cloudweaveR checkpoints use their saved source-minimum X/Y/HAG voxel grid')
   if(missing(batch_size))batch_size<-16L
-  return(.cloudweaver_segment_forest(las,model,output,work_dir,spatial_votes,threads,max_points,read_points,memory_budget_mb,batch_size,saved,match.arg(ground_method),cache_prepared))
+  return(.cloudweaver_segment_forest(las,model,output,work_dir,spatial_votes,threads,max_points,read_points,memory_budget_mb,batch_size,saved,match.arg(ground_method),cache_prepared,ivf))
  }
  if(!is.null(saved)) {
   if(is.null(voxel_size))voxel_size<-saved$size
@@ -101,7 +103,8 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
  result
 }
 
-.cloudweaver_segment_forest <- function(las,model,output,work_dir,spatial_votes,threads,max_points,read_points,memory_budget_mb,batch_size,contract,ground_method,cache_prepared) {
+.cloudweaver_segment_forest <- function(las,model,output,work_dir,spatial_votes,threads,max_points,read_points,memory_budget_mb,batch_size,contract,ground_method,cache_prepared,ivf=FALSE) {
+ ivf<-.cloudweaver_ivf_flag(ivf)
  if(!is.logical(cache_prepared)||length(cache_prepared)!=1L||is.na(cache_prepared))stop('cache_prepared must be TRUE or FALSE')
  .cloudweaver_require_las(las);schema<-.cloudweaver_model_schema(model)
  expected<-.cloudweaver_forest_preprocessing();cfg<-schema$preprocessing
@@ -117,8 +120,9 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
  inference<-.cloudweaver_forest_inference(inference)
  if(!identical(inference$version,1L)||!identical(inference$mode,'cloudweaver_knn_3d')||!is.finite(inference$grid_step)||inference$grid_step<=0||!identical(as.integer(inference$point_budget),as.integer(model$config$crop_point_budget))||!identical(inference$probabilities,'mean_all_votes'))stop('Unsupported cloudweaveR inference contract')
  dir.create(work_dir,recursive=TRUE,showWarnings=FALSE)
- config<-list(version=3L,source=.cloudweaver_las_signature(las),model=.model_signature(model),contract=contract,inference=inference,preprocessing=.cloudweaver_forest_preprocessing(),lidR=as.character(utils::packageVersion('lidR')),rlas=as.character(utils::packageVersion('rlas')))
+ config<-list(version=4L,source=.cloudweaver_las_signature(las),model=.model_signature(model),contract=contract,inference=inference,preprocessing=.cloudweaver_forest_preprocessing(),lidR=as.character(utils::packageVersion('lidR')),rlas=as.character(utils::packageVersion('rlas')))
  config$ground_method<-ground_method
+ config$ivf<-ivf
  if(ground_method=='csf')config$RCSF<-as.character(utils::packageVersion('RCSF'))
  config_path<-.cloudweaver_forest_work_path(work_dir,'voxel-config.rds')
  if(file.exists(config_path)){if(!identical(.cloudweaver_forest_work_config(readRDS(config_path)),config))stop('cloudweaveR voxel work directory contains a different source, model or preprocessing stack')}else {
@@ -131,7 +135,7 @@ cloudweaver_segment <- function(las,model,output=NULL,work_dir=tempfile('cloudwe
   preparation<-readRDS(file.path(work_dir,'preprocessing.rds'))
   if(lidR::is.empty(prepared)||nrow(prepared@data)!=preparation$points)stop('Cached native preparation is incomplete')
  } else {
-  prepared<-.cloudweaver_preprocess_raw_forest(las,threads=threads,ground_method=ground_method)
+  prepared<-.cloudweaver_preprocess_raw_forest(las,threads=threads,ground_method=ground_method,ivf=ivf)
   preparation<-attr(prepared,'cloudweaver_preprocessing')
   .atomic_rds(preparation,file.path(work_dir,'preprocessing.rds'))
   if(cache_prepared){

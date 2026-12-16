@@ -15,7 +15,7 @@
 }
 .predict_packed_batch <- function(model,x,f,sizes) {
  dev<-model$parameters[[1]]$device
- p<-with_no_grad({as.array(model(torch_tensor(x,dtype=torch_float(),device=dev),torch_tensor(f,dtype=torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))$cpu())})
+ p<-torch::with_no_grad({as.array(model(torch::torch_tensor(x,dtype=torch::torch_float(),device=dev),torch::torch_tensor(f,dtype=torch::torch_float(),device=dev))$softmax(dim=2)$permute(c(1,3,2))$cpu())})
  lapply(seq_along(sizes),function(i)matrix(p[i,seq_len(sizes[i]),,drop=FALSE],nrow=sizes[i],ncol=length(model$config$classes)))
 }
 predict_pointnext <- function(model,xyz,features,probabilities=TRUE) {
@@ -165,7 +165,7 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
      core<-.read_records(input,crop_contract$core_budget,f+4L);if(!nrow(core))break
      crop<-.core_context_rows(core,context,point_budget,crop_contract$context_cell_size)
      queue[[length(queue)+1L]]<-list(rows=crop$rows,weight=rep(1,point_budget),supervise=crop$supervise)
-     if(length(indices)>=batch_size)flush()
+     if(length(queue)>=batch_size)flush()
     }
    }
   }else repeat {
@@ -177,7 +177,7 @@ predict_pointnext_stream <- function(model,reader,output_dir,source_id,tile_size
     local<-sweep(rows[,2:3,drop=FALSE],2,colMeans(rows[,2:3,drop=FALSE]));weight<-pmax(.05,1-sqrt(rowSums(local^2))/(sqrt(2)*(tile_size/2+halo)))
    }
    queue[[length(queue)+1L]]<-list(rows=rows,weight=weight)
-   if(length(indices)>=batch_size)flush()
+   if(length(queue)>=batch_size)flush()
    keep<-min(n-1L,as.integer(point_budget*overlap));previous<-if(keep>0)tail(rows,keep)else NULL
   }
   flush();close(input)

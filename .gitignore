@@ -19,7 +19,7 @@ src/*.dll
 **/__pycache__/
 *.log
 *.tmp
-# Data, models, runtimes and releases belong in release assets, not Git history
+# Generated data/models/runtimes/releases stay out of Git; LO-1 example ZIP is an explicit exception.
 artifacts/
 transfer/
 model/
@@ -33,6 +33,7 @@ tests/checkpoints/
 *.pth
 *.onnx
 *.zip
+!examples/LO-1-scans.zip
 *.tar.gz
 *.part[0-9][0-9][0-9]
 

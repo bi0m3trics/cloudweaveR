@@ -10,15 +10,16 @@
  clamp_hag=TRUE, reset_classification=FALSE,
  triangulation='Qhull Qt Qbb Qc Qz Q12', edge_fallback='nearest_ground')
 
-.cloudweaver_preprocess_raw_forest <- function(las,threads=8L,settings=.cloudweaver_forest_preprocessing(),ground_method=c('ptd','csf')) {
+.cloudweaver_preprocess_raw_forest <- function(las,threads=8L,settings=.cloudweaver_forest_preprocessing(),ground_method=c('ptd','csf'),ivf=FALSE) {
  ground_method<-match.arg(ground_method)
  .cloudweaver_require_las(las)
  if(!requireNamespace('geometry',quietly=TRUE))stop('Install geometry for native cloudweaveR preprocessing')
  if(!identical(settings,.cloudweaver_forest_preprocessing()))stop('Unsupported cloudweaveR raw preprocessing settings')
  threads<-.cloudweaver_scalar_integer(threads,'threads')
  input_points<-nrow(las@data)
- message('Native cloudweaveR IVF: ',input_points,' source points')
- las<-cloudweaver_isolated_voxel_filter(las,settings$ivf_resolution,settings$ivf_max_neighbors)
+ ivf<-.cloudweaver_ivf_flag(ivf)
+ message('Native cloudweaveR IVF ',if(ivf)'enabled' else 'disabled',': ',input_points,' source points')
+ las<-.cloudweaver_apply_ivf(las,ivf,settings$ivf_resolution,settings$ivf_max_neighbors)
  ivf<-attr(las,'cloudweaver_ivf')
  xyz<-as.matrix(las@data[,c('X','Y','Z'),with=FALSE])
  eligible<-!las@data$Classification%in%settings$exclude_classification

@@ -18,9 +18,13 @@ omit the model when both inputs already have forest pred_label and hag fields.}
 }
 \note{File inputs support LAS, LAZ, TXT, PTX, PLY and PCD. PTX, PLY and PCD require CloudCompare. See the README for TXT layouts.}
 \value{For raw scans the merged file retains pred_label, pred_conf, hag, and foliage_prob. Unpredicted rows carry 255 for the class and -9999 for floating-point fields. Preclassified scans retain their shared semantic fields. An invisible list with output and report paths. PointSourceID identifies the reference (1) and moving station (2).}
+\details{The output merges both inputs and does not preserve arbitrary extra dimensions or original PointSourceID values. device controls neural classification; geometric fitting remains on CPU. Raw classification accepts ivf=FALSE (default) or TRUE through the named inference options. Existing classified input skips raw preprocessing. This method expects forest classes, not WUI classes.}
 \examples{
 \dontrun{
-register_tls_scans_semantic("center.laz", "station.laz", model = "models/forest_tls_mls/best.pt", output = "aligned.laz")
+source("examples/lo1-common.R") # source checkout root
+inputs <- lo1_inputs()
+register_tls_scans_semantic(inputs[["C"]], inputs[["1"]], model=lo1_forest_model(),
+  output="results/LO-1-semantic-pair.laz", ivf=FALSE)
 }
 }
 \seealso{\code{\link{register_tls_scans}}}
